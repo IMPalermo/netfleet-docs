@@ -5,6 +5,975 @@ subtitle: "Python for Network Engineers | Week 1 | Day 4"
 ::: {.persian}
 # Numbers, Booleans and Operators
 
+::: {.nf-outcome}
+**تمرکز AI-first:** Boolean و operator فقط syntax نیستند؛ آن‌ها ruleهای تصمیم‌گیری automation هستند. امروز هر condition باید از data contract، expected behavior و test قابل‌ردیابی ساخته شود.
+:::
+
+## مسئلهٔ واقعی: چه زمانی alert بسازیم؟
+
+Inventory reporter باید مشخص کند کدام deviceها نیازمند توجه انسانی‌اند. قانون سادهٔ امروز:
+
+```text
+status reported as offline AND record is valid → include in attention report
+```
+
+این rule به معنی restart خودکار نیست. Report یک پیشنهاد evidenceدار برای انسان است، نه action روی production.
+
+## Boolean as a decision result
+
+```python
+status = "offline"
+is_offline = status == "offline"
+
+print(is_offline)
+```
+
+`status` دادهٔ source است. `is_offline` نتیجهٔ rule ماست. جدا نگه داشتنشان کمک می‌کند test بداند چه چیزی fact و چه چیزی inference است.
+
+## Operators and contracts
+
+| Operator | معنی | مثال inventory |
+|---|---|---|
+| `==` | equality | status برابر offline است |
+| `!=` | inequality | role برابر router نیست |
+| `and` | هر دو rule باید true باشند | valid and offline |
+| `or` | دست‌کم یک rule true است | offline or unknown |
+| `not` | negation | not is_valid |
+| `>` | comparison | invalid count بزرگ‌تر از صفر |
+
+## Truthiness trap
+
+```python
+if status:
+    print("healthy")
+```
+
+این code غلط است؛ هر text غیرخالی truthy است، از جمله `offline`. Domain value را صریح مقایسه کن.
+
+## Test-first rule
+
+```python
+def needs_attention(device):
+    return device["status"] == "offline"
+
+
+assert needs_attention({"status": "offline"}) is True
+assert needs_attention({"status": "online"}) is False
+```
+
+در ادامهٔ Day 4، ruleهای ترکیبی، thresholdها، validation و test matrix به این function افزوده می‌شوند.
+
+## Rule table
+
+| valid | status | needs_attention |
+|---:|---|---:|
+| True | online | False |
+| True | offline | True |
+| True | unknown | False, but report separately |
+| False | offline | False; invalid takes precedence |
+
+```python
+def needs_attention(device, is_valid):
+    return is_valid and device["status"] == "offline"
+```
+
+هر rule باید test داشته باشد. `and` فقط syntax نیست؛ priority policy را نشان می‌دهد: data نامعتبر نباید alert عملیاتی تولید کند.
+
+## Threshold example
+
+```python
+def is_invalid_rate_high(received, invalid):
+    if received == 0:
+        return False
+    return invalid / received > 0.10
+```
+
+پیش از استفاده از threshold بپرس: چرا ۱۰٪؟ چه کسی owner این policy است؟ آیا `>` یا `>=` درست است؟ Edge case received=0 چه رفتاری باید داشته باشد؟
+
+## Tests
+
+```python
+assert needs_attention({"status": "offline"}, True) is True
+assert needs_attention({"status": "online"}, True) is False
+assert needs_attention({"status": "offline"}, False) is False
+assert is_invalid_rate_high(10, 1) is False
+assert is_invalid_rate_high(10, 2) is True
+assert is_invalid_rate_high(0, 0) is False
+```
+
+## AI review prompt
+
+```text
+این ruleها را review کن. Domain valueها و edge caseها را فهرست کن.
+هیچ action production پیشنهاد نده. برای هر condition یک test بنویس.
+اگر threshold policy مبهم است، سؤال بپرس.
+```
+
+## Decision engineering handbook
+
+Numbers and Booleans become reliable only after they are tied to evidence, a contract, and a test. The following cards are prompts for reviewing a rule before it becomes part of a report.
+
+### Evidence before condition
+
+status is source evidence; a Boolean is our interpretation of that evidence.
+
+Review question: Which system produced the status, and how fresh is it?
+
+Small practice:
+
+- Write one example value that should pass the rule.
+- Write one boundary value that must be discussed.
+- Write one malformed value that must be reported without crashing.
+- State whether this rule reports evidence or performs an action.
+
+### Data contract
+
+A rule is only meaningful when field names, types, allowed values, and units are written down.
+
+Review question: What happens when a required field is absent?
+
+Small practice:
+
+- Write one example value that should pass the rule.
+- Write one boundary value that must be discussed.
+- Write one malformed value that must be reported without crashing.
+- State whether this rule reports evidence or performs an action.
+
+### Explicit comparison
+
+Compare the domain value to the expected domain value instead of relying on truthiness.
+
+Review question: Would the text offline accidentally pass the condition?
+
+Small practice:
+
+- Write one example value that should pass the rule.
+- Write one boundary value that must be discussed.
+- Write one malformed value that must be reported without crashing.
+- State whether this rule reports evidence or performs an action.
+
+### Normalization
+
+Trimming and lower-casing may be useful, but they are a chosen policy and must be testable.
+
+Review question: Is the source allowed to send mixed case?
+
+Small practice:
+
+- Write one example value that should pass the rule.
+- Write one boundary value that must be discussed.
+- Write one malformed value that must be reported without crashing.
+- State whether this rule reports evidence or performs an action.
+
+### Validation precedence
+
+Invalid data should be reported as invalid before it can create an operational conclusion.
+
+Review question: Could a broken record create a false alert?
+
+Small practice:
+
+- Write one example value that should pass the rule.
+- Write one boundary value that must be discussed.
+- Write one malformed value that must be reported without crashing.
+- State whether this rule reports evidence or performs an action.
+
+### Boundary
+
+The exact threshold point must be named and tested separately from values above and below it.
+
+Review question: Does 10 percent belong on the alert side?
+
+Small practice:
+
+- Write one example value that should pass the rule.
+- Write one boundary value that must be discussed.
+- Write one malformed value that must be reported without crashing.
+- State whether this rule reports evidence or performs an action.
+
+### Unit
+
+A number without a unit is ambiguous: 5 can mean milliseconds, seconds, percent, or count.
+
+Review question: Where is the unit documented?
+
+Small practice:
+
+- Write one example value that should pass the rule.
+- Write one boundary value that must be discussed.
+- Write one malformed value that must be reported without crashing.
+- State whether this rule reports evidence or performs an action.
+
+### Boolean versus integer
+
+Python treats Boolean values as integer-like, so strict numeric validation may need to reject them.
+
+Review question: Would True be accepted as a count?
+
+Small practice:
+
+- Write one example value that should pass the rule.
+- Write one boundary value that must be discussed.
+- Write one malformed value that must be reported without crashing.
+- State whether this rule reports evidence or performs an action.
+
+### Compound policy
+
+And, or, and not encode priority and exceptions, not merely syntax.
+
+Review question: Which condition wins when two facts conflict?
+
+Small practice:
+
+- Write one example value that should pass the rule.
+- Write one boundary value that must be discussed.
+- Write one malformed value that must be reported without crashing.
+- State whether this rule reports evidence or performs an action.
+
+### Reason field
+
+A report needs a human-readable reason beside its Boolean decision.
+
+Review question: Can an operator explain why this record was excluded?
+
+Small practice:
+
+- Write one example value that should pass the rule.
+- Write one boundary value that must be discussed.
+- Write one malformed value that must be reported without crashing.
+- State whether this rule reports evidence or performs an action.
+
+### No side effect
+
+This lesson evaluates sample records and creates reports only; it never changes a device.
+
+Review question: What human approval would be needed before an action?
+
+Small practice:
+
+- Write one example value that should pass the rule.
+- Write one boundary value that must be discussed.
+- Write one malformed value that must be reported without crashing.
+- State whether this rule reports evidence or performs an action.
+
+### Regression test
+
+Every repaired bug deserves a small test so that it does not return later.
+
+Review question: What was the smallest input that reproduced it?
+
+Small practice:
+
+- Write one example value that should pass the rule.
+- Write one boundary value that must be discussed.
+- Write one malformed value that must be reported without crashing.
+- State whether this rule reports evidence or performs an action.
+
+### Unknown state
+
+Unknown is not online and not necessarily offline; preserve the uncertainty.
+
+Review question: What evidence would reduce the uncertainty?
+
+Small practice:
+
+- Write one example value that should pass the rule.
+- Write one boundary value that must be discussed.
+- Write one malformed value that must be reported without crashing.
+- State whether this rule reports evidence or performs an action.
+
+### Empty input
+
+An empty inventory means no observations, not proof of a healthy fleet.
+
+Review question: Should the report include a collection warning?
+
+Small practice:
+
+- Write one example value that should pass the rule.
+- Write one boundary value that must be discussed.
+- Write one malformed value that must be reported without crashing.
+- State whether this rule reports evidence or performs an action.
+
+### Duplicate identity
+
+Two records with the same name require a stated deduplication policy.
+
+Review question: Which record is authoritative?
+
+Small practice:
+
+- Write one example value that should pass the rule.
+- Write one boundary value that must be discussed.
+- Write one malformed value that must be reported without crashing.
+- State whether this rule reports evidence or performs an action.
+
+### Maintenance exception
+
+Maintenance can suppress an alert but should leave a visible audit trail.
+
+Review question: Who owns the maintenance schedule?
+
+Small practice:
+
+- Write one example value that should pass the rule.
+- Write one boundary value that must be discussed.
+- Write one malformed value that must be reported without crashing.
+- State whether this rule reports evidence or performs an action.
+
+### Range check
+
+Measurements need plausible lower and upper limits before threshold evaluation.
+
+Review question: Is negative latency physically meaningful here?
+
+Small practice:
+
+- Write one example value that should pass the rule.
+- Write one boundary value that must be discussed.
+- Write one malformed value that must be reported without crashing.
+- State whether this rule reports evidence or performs an action.
+
+### Type check
+
+Validate type before indexing, stripping, or comparing an incoming value.
+
+Review question: Could a list or None crash the function?
+
+Small practice:
+
+- Write one example value that should pass the rule.
+- Write one boundary value that must be discussed.
+- Write one malformed value that must be reported without crashing.
+- State whether this rule reports evidence or performs an action.
+
+### Readable names
+
+Named intermediate conditions make a decision reviewable.
+
+Review question: Can a teammate describe each named condition?
+
+Small practice:
+
+- Write one example value that should pass the rule.
+- Write one boundary value that must be discussed.
+- Write one malformed value that must be reported without crashing.
+- State whether this rule reports evidence or performs an action.
+
+### Test matrix
+
+Normal, invalid, empty, and boundary cases together define expected behavior.
+
+Review question: Which category of input is still missing?
+
+Small practice:
+
+- Write one example value that should pass the rule.
+- Write one boundary value that must be discussed.
+- Write one malformed value that must be reported without crashing.
+- State whether this rule reports evidence or performs an action.
+
+## Boundary-case casebook
+
+For every case below, state the expected report bucket before changing code. This makes the result inspectable and keeps an AI suggestion from silently changing policy.
+
+### Case 01: valid online device
+
+Primary idea: Evidence before condition.
+Expected engineering treatment: status is source evidence; a Boolean is our interpretation of that evidence.
+Question for the reviewer: Which system produced the status, and how fresh is it?
+
+Write these four observations in your lab notebook:
+
+- Input shape and the source of the value.
+- Expected bucket: normal, attention, suppressed, invalid, or unknown.
+- The smallest assertion that proves the expectation.
+- The limitation that remains after the assertion passes.
+
+### Case 02: valid offline device
+
+Primary idea: Data contract.
+Expected engineering treatment: A rule is only meaningful when field names, types, allowed values, and units are written down.
+Question for the reviewer: What happens when a required field is absent?
+
+Write these four observations in your lab notebook:
+
+- Input shape and the source of the value.
+- Expected bucket: normal, attention, suppressed, invalid, or unknown.
+- The smallest assertion that proves the expectation.
+- The limitation that remains after the assertion passes.
+
+### Case 03: unknown status
+
+Primary idea: Explicit comparison.
+Expected engineering treatment: Compare the domain value to the expected domain value instead of relying on truthiness.
+Question for the reviewer: Would the text offline accidentally pass the condition?
+
+Write these four observations in your lab notebook:
+
+- Input shape and the source of the value.
+- Expected bucket: normal, attention, suppressed, invalid, or unknown.
+- The smallest assertion that proves the expectation.
+- The limitation that remains after the assertion passes.
+
+### Case 04: missing name
+
+Primary idea: Normalization.
+Expected engineering treatment: Trimming and lower-casing may be useful, but they are a chosen policy and must be testable.
+Question for the reviewer: Is the source allowed to send mixed case?
+
+Write these four observations in your lab notebook:
+
+- Input shape and the source of the value.
+- Expected bucket: normal, attention, suppressed, invalid, or unknown.
+- The smallest assertion that proves the expectation.
+- The limitation that remains after the assertion passes.
+
+### Case 05: missing status
+
+Primary idea: Validation precedence.
+Expected engineering treatment: Invalid data should be reported as invalid before it can create an operational conclusion.
+Question for the reviewer: Could a broken record create a false alert?
+
+Write these four observations in your lab notebook:
+
+- Input shape and the source of the value.
+- Expected bucket: normal, attention, suppressed, invalid, or unknown.
+- The smallest assertion that proves the expectation.
+- The limitation that remains after the assertion passes.
+
+### Case 06: status as number
+
+Primary idea: Boundary.
+Expected engineering treatment: The exact threshold point must be named and tested separately from values above and below it.
+Question for the reviewer: Does 10 percent belong on the alert side?
+
+Write these four observations in your lab notebook:
+
+- Input shape and the source of the value.
+- Expected bucket: normal, attention, suppressed, invalid, or unknown.
+- The smallest assertion that proves the expectation.
+- The limitation that remains after the assertion passes.
+
+### Case 07: status as Boolean
+
+Primary idea: Unit.
+Expected engineering treatment: A number without a unit is ambiguous: 5 can mean milliseconds, seconds, percent, or count.
+Question for the reviewer: Where is the unit documented?
+
+Write these four observations in your lab notebook:
+
+- Input shape and the source of the value.
+- Expected bucket: normal, attention, suppressed, invalid, or unknown.
+- The smallest assertion that proves the expectation.
+- The limitation that remains after the assertion passes.
+
+### Case 08: empty inventory
+
+Primary idea: Boolean versus integer.
+Expected engineering treatment: Python treats Boolean values as integer-like, so strict numeric validation may need to reject them.
+Question for the reviewer: Would True be accepted as a count?
+
+Write these four observations in your lab notebook:
+
+- Input shape and the source of the value.
+- Expected bucket: normal, attention, suppressed, invalid, or unknown.
+- The smallest assertion that proves the expectation.
+- The limitation that remains after the assertion passes.
+
+### Case 09: one invalid record
+
+Primary idea: Compound policy.
+Expected engineering treatment: And, or, and not encode priority and exceptions, not merely syntax.
+Question for the reviewer: Which condition wins when two facts conflict?
+
+Write these four observations in your lab notebook:
+
+- Input shape and the source of the value.
+- Expected bucket: normal, attention, suppressed, invalid, or unknown.
+- The smallest assertion that proves the expectation.
+- The limitation that remains after the assertion passes.
+
+### Case 10: two offline records
+
+Primary idea: Reason field.
+Expected engineering treatment: A report needs a human-readable reason beside its Boolean decision.
+Question for the reviewer: Can an operator explain why this record was excluded?
+
+Write these four observations in your lab notebook:
+
+- Input shape and the source of the value.
+- Expected bucket: normal, attention, suppressed, invalid, or unknown.
+- The smallest assertion that proves the expectation.
+- The limitation that remains after the assertion passes.
+
+### Case 11: mixed case status
+
+Primary idea: No side effect.
+Expected engineering treatment: This lesson evaluates sample records and creates reports only; it never changes a device.
+Question for the reviewer: What human approval would be needed before an action?
+
+Write these four observations in your lab notebook:
+
+- Input shape and the source of the value.
+- Expected bucket: normal, attention, suppressed, invalid, or unknown.
+- The smallest assertion that proves the expectation.
+- The limitation that remains after the assertion passes.
+
+### Case 12: extra whitespace
+
+Primary idea: Regression test.
+Expected engineering treatment: Every repaired bug deserves a small test so that it does not return later.
+Question for the reviewer: What was the smallest input that reproduced it?
+
+Write these four observations in your lab notebook:
+
+- Input shape and the source of the value.
+- Expected bucket: normal, attention, suppressed, invalid, or unknown.
+- The smallest assertion that proves the expectation.
+- The limitation that remains after the assertion passes.
+
+### Case 13: duplicate device name
+
+Primary idea: Unknown state.
+Expected engineering treatment: Unknown is not online and not necessarily offline; preserve the uncertainty.
+Question for the reviewer: What evidence would reduce the uncertainty?
+
+Write these four observations in your lab notebook:
+
+- Input shape and the source of the value.
+- Expected bucket: normal, attention, suppressed, invalid, or unknown.
+- The smallest assertion that proves the expectation.
+- The limitation that remains after the assertion passes.
+
+### Case 14: maintenance window
+
+Primary idea: Empty input.
+Expected engineering treatment: An empty inventory means no observations, not proof of a healthy fleet.
+Question for the reviewer: Should the report include a collection warning?
+
+Write these four observations in your lab notebook:
+
+- Input shape and the source of the value.
+- Expected bucket: normal, attention, suppressed, invalid, or unknown.
+- The smallest assertion that proves the expectation.
+- The limitation that remains after the assertion passes.
+
+### Case 15: critical role
+
+Primary idea: Duplicate identity.
+Expected engineering treatment: Two records with the same name require a stated deduplication policy.
+Question for the reviewer: Which record is authoritative?
+
+Write these four observations in your lab notebook:
+
+- Input shape and the source of the value.
+- Expected bucket: normal, attention, suppressed, invalid, or unknown.
+- The smallest assertion that proves the expectation.
+- The limitation that remains after the assertion passes.
+
+### Case 16: zero measurements
+
+Primary idea: Maintenance exception.
+Expected engineering treatment: Maintenance can suppress an alert but should leave a visible audit trail.
+Question for the reviewer: Who owns the maintenance schedule?
+
+Write these four observations in your lab notebook:
+
+- Input shape and the source of the value.
+- Expected bucket: normal, attention, suppressed, invalid, or unknown.
+- The smallest assertion that proves the expectation.
+- The limitation that remains after the assertion passes.
+
+### Case 17: threshold equality
+
+Primary idea: Range check.
+Expected engineering treatment: Measurements need plausible lower and upper limits before threshold evaluation.
+Question for the reviewer: Is negative latency physically meaningful here?
+
+Write these four observations in your lab notebook:
+
+- Input shape and the source of the value.
+- Expected bucket: normal, attention, suppressed, invalid, or unknown.
+- The smallest assertion that proves the expectation.
+- The limitation that remains after the assertion passes.
+
+### Case 18: threshold just above
+
+Primary idea: Type check.
+Expected engineering treatment: Validate type before indexing, stripping, or comparing an incoming value.
+Question for the reviewer: Could a list or None crash the function?
+
+Write these four observations in your lab notebook:
+
+- Input shape and the source of the value.
+- Expected bucket: normal, attention, suppressed, invalid, or unknown.
+- The smallest assertion that proves the expectation.
+- The limitation that remains after the assertion passes.
+
+### Case 19: negative measurement
+
+Primary idea: Readable names.
+Expected engineering treatment: Named intermediate conditions make a decision reviewable.
+Question for the reviewer: Can a teammate describe each named condition?
+
+Write these four observations in your lab notebook:
+
+- Input shape and the source of the value.
+- Expected bucket: normal, attention, suppressed, invalid, or unknown.
+- The smallest assertion that proves the expectation.
+- The limitation that remains after the assertion passes.
+
+### Case 20: out of range measurement
+
+Primary idea: Test matrix.
+Expected engineering treatment: Normal, invalid, empty, and boundary cases together define expected behavior.
+Question for the reviewer: Which category of input is still missing?
+
+Write these four observations in your lab notebook:
+
+- Input shape and the source of the value.
+- Expected bucket: normal, attention, suppressed, invalid, or unknown.
+- The smallest assertion that proves the expectation.
+- The limitation that remains after the assertion passes.
+
+### Case 21: stale observation
+
+Primary idea: Evidence before condition.
+Expected engineering treatment: status is source evidence; a Boolean is our interpretation of that evidence.
+Question for the reviewer: Which system produced the status, and how fresh is it?
+
+Write these four observations in your lab notebook:
+
+- Input shape and the source of the value.
+- Expected bucket: normal, attention, suppressed, invalid, or unknown.
+- The smallest assertion that proves the expectation.
+- The limitation that remains after the assertion passes.
+
+### Case 22: future timestamp
+
+Primary idea: Data contract.
+Expected engineering treatment: A rule is only meaningful when field names, types, allowed values, and units are written down.
+Question for the reviewer: What happens when a required field is absent?
+
+Write these four observations in your lab notebook:
+
+- Input shape and the source of the value.
+- Expected bucket: normal, attention, suppressed, invalid, or unknown.
+- The smallest assertion that proves the expectation.
+- The limitation that remains after the assertion passes.
+
+### Case 23: unexpected role
+
+Primary idea: Explicit comparison.
+Expected engineering treatment: Compare the domain value to the expected domain value instead of relying on truthiness.
+Question for the reviewer: Would the text offline accidentally pass the condition?
+
+Write these four observations in your lab notebook:
+
+- Input shape and the source of the value.
+- Expected bucket: normal, attention, suppressed, invalid, or unknown.
+- The smallest assertion that proves the expectation.
+- The limitation that remains after the assertion passes.
+
+### Case 24: non-dictionary item
+
+Primary idea: Normalization.
+Expected engineering treatment: Trimming and lower-casing may be useful, but they are a chosen policy and must be testable.
+Question for the reviewer: Is the source allowed to send mixed case?
+
+Write these four observations in your lab notebook:
+
+- Input shape and the source of the value.
+- Expected bucket: normal, attention, suppressed, invalid, or unknown.
+- The smallest assertion that proves the expectation.
+- The limitation that remains after the assertion passes.
+
+### Case 25: empty string name
+
+Primary idea: Validation precedence.
+Expected engineering treatment: Invalid data should be reported as invalid before it can create an operational conclusion.
+Question for the reviewer: Could a broken record create a false alert?
+
+Write these four observations in your lab notebook:
+
+- Input shape and the source of the value.
+- Expected bucket: normal, attention, suppressed, invalid, or unknown.
+- The smallest assertion that proves the expectation.
+- The limitation that remains after the assertion passes.
+
+### Case 26: string count
+
+Primary idea: Boundary.
+Expected engineering treatment: The exact threshold point must be named and tested separately from values above and below it.
+Question for the reviewer: Does 10 percent belong on the alert side?
+
+Write these four observations in your lab notebook:
+
+- Input shape and the source of the value.
+- Expected bucket: normal, attention, suppressed, invalid, or unknown.
+- The smallest assertion that proves the expectation.
+- The limitation that remains after the assertion passes.
+
+### Case 27: Boolean count
+
+Primary idea: Unit.
+Expected engineering treatment: A number without a unit is ambiguous: 5 can mean milliseconds, seconds, percent, or count.
+Question for the reviewer: Where is the unit documented?
+
+Write these four observations in your lab notebook:
+
+- Input shape and the source of the value.
+- Expected bucket: normal, attention, suppressed, invalid, or unknown.
+- The smallest assertion that proves the expectation.
+- The limitation that remains after the assertion passes.
+
+### Case 28: fractional count
+
+Primary idea: Boolean versus integer.
+Expected engineering treatment: Python treats Boolean values as integer-like, so strict numeric validation may need to reject them.
+Question for the reviewer: Would True be accepted as a count?
+
+Write these four observations in your lab notebook:
+
+- Input shape and the source of the value.
+- Expected bucket: normal, attention, suppressed, invalid, or unknown.
+- The smallest assertion that proves the expectation.
+- The limitation that remains after the assertion passes.
+
+### Case 29: unapproved status
+
+Primary idea: Compound policy.
+Expected engineering treatment: And, or, and not encode priority and exceptions, not merely syntax.
+Question for the reviewer: Which condition wins when two facts conflict?
+
+Write these four observations in your lab notebook:
+
+- Input shape and the source of the value.
+- Expected bucket: normal, attention, suppressed, invalid, or unknown.
+- The smallest assertion that proves the expectation.
+- The limitation that remains after the assertion passes.
+
+### Case 30: missing telemetry
+
+Primary idea: Reason field.
+Expected engineering treatment: A report needs a human-readable reason beside its Boolean decision.
+Question for the reviewer: Can an operator explain why this record was excluded?
+
+Write these four observations in your lab notebook:
+
+- Input shape and the source of the value.
+- Expected bucket: normal, attention, suppressed, invalid, or unknown.
+- The smallest assertion that proves the expectation.
+- The limitation that remains after the assertion passes.
+
+### Case 31: suppressed alert
+
+Primary idea: No side effect.
+Expected engineering treatment: This lesson evaluates sample records and creates reports only; it never changes a device.
+Question for the reviewer: What human approval would be needed before an action?
+
+Write these four observations in your lab notebook:
+
+- Input shape and the source of the value.
+- Expected bucket: normal, attention, suppressed, invalid, or unknown.
+- The smallest assertion that proves the expectation.
+- The limitation that remains after the assertion passes.
+
+### Case 32: report formatting failure
+
+Primary idea: Regression test.
+Expected engineering treatment: Every repaired bug deserves a small test so that it does not return later.
+Question for the reviewer: What was the smallest input that reproduced it?
+
+Write these four observations in your lab notebook:
+
+- Input shape and the source of the value.
+- Expected bucket: normal, attention, suppressed, invalid, or unknown.
+- The smallest assertion that proves the expectation.
+- The limitation that remains after the assertion passes.
+
+### Case 33: incorrect operator
+
+Primary idea: Unknown state.
+Expected engineering treatment: Unknown is not online and not necessarily offline; preserve the uncertainty.
+Question for the reviewer: What evidence would reduce the uncertainty?
+
+Write these four observations in your lab notebook:
+
+- Input shape and the source of the value.
+- Expected bucket: normal, attention, suppressed, invalid, or unknown.
+- The smallest assertion that proves the expectation.
+- The limitation that remains after the assertion passes.
+
+### Case 34: incorrect precedence
+
+Primary idea: Empty input.
+Expected engineering treatment: An empty inventory means no observations, not proof of a healthy fleet.
+Question for the reviewer: Should the report include a collection warning?
+
+Write these four observations in your lab notebook:
+
+- Input shape and the source of the value.
+- Expected bucket: normal, attention, suppressed, invalid, or unknown.
+- The smallest assertion that proves the expectation.
+- The limitation that remains after the assertion passes.
+
+### Case 35: AI-generated condition
+
+Primary idea: Duplicate identity.
+Expected engineering treatment: Two records with the same name require a stated deduplication policy.
+Question for the reviewer: Which record is authoritative?
+
+Write these four observations in your lab notebook:
+
+- Input shape and the source of the value.
+- Expected bucket: normal, attention, suppressed, invalid, or unknown.
+- The smallest assertion that proves the expectation.
+- The limitation that remains after the assertion passes.
+
+### Case 36: new source field
+
+Primary idea: Maintenance exception.
+Expected engineering treatment: Maintenance can suppress an alert but should leave a visible audit trail.
+Question for the reviewer: Who owns the maintenance schedule?
+
+Write these four observations in your lab notebook:
+
+- Input shape and the source of the value.
+- Expected bucket: normal, attention, suppressed, invalid, or unknown.
+- The smallest assertion that proves the expectation.
+- The limitation that remains after the assertion passes.
+
+### Case 37: contract version change
+
+Primary idea: Range check.
+Expected engineering treatment: Measurements need plausible lower and upper limits before threshold evaluation.
+Question for the reviewer: Is negative latency physically meaningful here?
+
+Write these four observations in your lab notebook:
+
+- Input shape and the source of the value.
+- Expected bucket: normal, attention, suppressed, invalid, or unknown.
+- The smallest assertion that proves the expectation.
+- The limitation that remains after the assertion passes.
+
+### Case 38: test failure
+
+Primary idea: Type check.
+Expected engineering treatment: Validate type before indexing, stripping, or comparing an incoming value.
+Question for the reviewer: Could a list or None crash the function?
+
+Write these four observations in your lab notebook:
+
+- Input shape and the source of the value.
+- Expected bucket: normal, attention, suppressed, invalid, or unknown.
+- The smallest assertion that proves the expectation.
+- The limitation that remains after the assertion passes.
+
+### Case 39: review disagreement
+
+Primary idea: Readable names.
+Expected engineering treatment: Named intermediate conditions make a decision reviewable.
+Question for the reviewer: Can a teammate describe each named condition?
+
+Write these four observations in your lab notebook:
+
+- Input shape and the source of the value.
+- Expected bucket: normal, attention, suppressed, invalid, or unknown.
+- The smallest assertion that proves the expectation.
+- The limitation that remains after the assertion passes.
+
+### Case 40: handoff to operator
+
+Primary idea: Test matrix.
+Expected engineering treatment: Normal, invalid, empty, and boundary cases together define expected behavior.
+Question for the reviewer: Which category of input is still missing?
+
+Write these four observations in your lab notebook:
+
+- Input shape and the source of the value.
+- Expected bucket: normal, attention, suppressed, invalid, or unknown.
+- The smallest assertion that proves the expectation.
+- The limitation that remains after the assertion passes.
+
+## Guided lab: classify, then count
+
+Use only fictional inventory data. Do not insert addresses, credentials, device names, or exports from a production environment.
+
+Step 1: write the allowed status values in a short contract.
+Step 2: choose one normalization policy and explain why it is allowed.
+Step 3: decide the precedence of invalid, maintenance, offline, and normal.
+Step 4: create a sample set that reaches every report bucket.
+Step 5: write an assertion for each bucket count.
+Step 6: deliberately break one condition and observe which assertion fails.
+Step 7: restore the condition and keep the regression assertion.
+Step 8: write a one-paragraph limit: this report is not live telemetry.
+
+## Debug diary template
+
+| Field | What to record |
+|---|---|
+| Symptom | Exact unexpected output or failed assertion |
+| Minimal input | Smallest safe fictional record that reproduces it |
+| Expected result | Behavior promised by the contract |
+| Actual result | Behavior observed before the fix |
+| Hypothesis | One narrow explanation to test |
+| Change | One small code or policy change |
+| Regression test | Assertion kept after the fix |
+| Remaining uncertainty | What the test did not prove |
+
+## AI-first review loop
+
+1. Ask the AI to restate the rule in plain language.
+2. Compare that restatement with the written contract.
+3. Ask for missing boundary and type cases, not a blind rewrite.
+4. Read every suggested expression before using it.
+5. Run existing tests first; then add one test per accepted change.
+6. Reject any proposal that adds a network call, credential, destructive operation, or unreviewed dependency.
+7. Record the human decision and the reason when policy is unclear.
+
+## آزمون مفهومی ۱۰سؤالی
+
+1. چرا status و is_offline یک چیز نیستند؟
+پاسخ: اولی evidence ورودی و دومی نتیجهٔ rule است.
+
+2. چرا if status برای سلامت شبکه کافی نیست؟
+پاسخ: چون متن offline نیز non-empty و truthy است.
+
+3. چرا record invalid اولویت دارد؟
+پاسخ: چون inference روی دادهٔ خراب false alert می‌سازد.
+
+4. فرق greater-than و greater-than-or-equal در threshold چیست؟
+پاسخ: مرز دقیق را متفاوت دسته‌بندی می‌کنند.
+
+5. چرا count صفر یک edge case است؟
+پاسخ: تقسیم ممکن است نامعتبر شود و گزارش باید معنی مشخصی داشته باشد.
+
+6. چرا متن false همان Boolean false نیست؟
+پاسخ: رشتهٔ غیرخالی truthy است.
+
+7. چرا reason کنار decision نگه می‌داریم؟
+پاسخ: برای audit، debugging و توضیح انسانی.
+
+8. چه زمانی normalization باید مکتوب شود؟
+پاسخ: هر زمان که input منبع شکل‌های متفاوت دارد و آن را تغییر می‌دهیم.
+
+9. چرا test matrix فقط happy path نیست؟
+پاسخ: چون خطاها غالباً در empty، invalid و boundary رخ می‌دهند.
+
+10. چرا این lab action شبکه انجام نمی‌دهد؟
+پاسخ: هدف ساختن گزارش ایمن و قابل review پیش از هر تصمیم عملیاتی است.
+
+## منابع این جلسه
+
+- [Official Python Tutorial — An Informal Introduction](https://docs.python.org/3/tutorial/introduction.html)
+- [Official Python Tutorial — More Control Flow Tools](https://docs.python.org/3/tutorial/controlflow.html)
+- [Think Python, third edition](https://allendowney.github.io/ThinkPython/)
+- [CS50's Introduction to Programming with Python](https://cs50.harvard.edu/python/)
+- [Python for Everybody](https://www.py4e.com/)
+
+
 **مسیر:** پایتون برای مهندسان شبکه  
 **هفته:** 1، Python Foundations  
 **جلسه:** 4 از ۵

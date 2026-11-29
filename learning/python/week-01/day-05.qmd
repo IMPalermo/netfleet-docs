@@ -5,6 +5,850 @@ subtitle: "Python for Network Engineers | Week 1 | Day 5"
 ::: {.persian}
 # Input, Output and Type Conversion
 
+::: {.nf-outcome}
+**پروژهٔ Day 5:** Inventory Health Reporter را به‌عنوان یک ابزار غیرمخرب طراحی، test و review کن. خروجی آن report است، نه تغییر شبکه.
+:::
+
+## Mini project: Inventory Health Reporter
+
+### Acceptance criteria
+
+| معیار | evidence |
+|---|---|
+| total input | count همهٔ itemها |
+| valid input | count recordهای contract-compliant |
+| offline report | فقط status offline معتبر |
+| invalid report | record + reason |
+| no side effect | network/file/device operation ندارد |
+| tests | normal, empty, invalid, offline |
+
+## Architecture
+
+```text
+raw inventory
+  → normalize_device
+  → validate_device
+  → build_report
+  → format_report
+  → human review
+```
+
+## Reference implementation: safe and complete
+
+This version is intentionally small and has no external dependency. It is meant to be read, tested, and modified with fictional data only.
+
+```python
+ALLOWED_STATUSES = {
+    "online",
+    "offline",
+    "unknown",
+}
+
+
+def normalize_text(value):
+    if not isinstance(value, str):
+        return value
+
+    return value.strip().lower()
+
+
+def normalize_device(raw_device):
+    if not isinstance(raw_device, dict):
+        return raw_device
+
+    normalized = raw_device.copy()
+    normalized["name"] = normalize_text(
+        normalized.get("name")
+    )
+    normalized["status"] = normalize_text(
+        normalized.get("status")
+    )
+    return normalized
+
+
+def validate_device(device):
+    if not isinstance(device, dict):
+        return False, "record is not a dictionary"
+
+    name = device.get("name")
+    if not isinstance(name, str) or not name:
+        return False, "missing or empty name"
+
+    status = device.get("status")
+    if not isinstance(status, str):
+        return False, "status must be text"
+
+    if status not in ALLOWED_STATUSES:
+        return False, "status is not in the allowed vocabulary"
+
+    maintenance = device.get("maintenance", False)
+    if not isinstance(maintenance, bool):
+        return False, "maintenance must be Boolean when provided"
+
+    return True, "valid"
+
+
+def classify_device(device):
+    is_valid, reason = validate_device(device)
+    if not is_valid:
+        return "invalid", reason
+
+    if device.get("maintenance") is True:
+        return "suppressed", "maintenance is explicitly enabled"
+
+    if device["status"] == "offline":
+        return "attention", "validated offline status"
+
+    if device["status"] == "unknown":
+        return "unknown", "source status is unknown"
+
+    return "normal", "validated online status"
+
+
+def build_report(raw_devices):
+    report = {
+        "received_records": len(raw_devices),
+        "valid_records": 0,
+        "invalid_records": [],
+        "attention_names": [],
+        "suppressed_names": [],
+        "unknown_names": [],
+        "normal_names": [],
+    }
+
+    for index, raw_device in enumerate(raw_devices):
+        device = normalize_device(raw_device)
+        bucket, reason = classify_device(device)
+
+        if bucket == "invalid":
+            report["invalid_records"].append(
+                {"index": index, "reason": reason}
+            )
+            continue
+
+        report["valid_records"] += 1
+        report[f"{bucket}_names"].append(
+            device["name"]
+        )
+
+    return report
+
+
+def format_report(report):
+    lines = [
+        "Inventory Health Reporter",
+        f"received: {report['received_records']}",
+        f"valid: {report['valid_records']}",
+        f"attention: {', '.join(report['attention_names']) or 'none'}",
+        f"suppressed: {', '.join(report['suppressed_names']) or 'none'}",
+        f"unknown: {', '.join(report['unknown_names']) or 'none'}",
+        f"invalid: {len(report['invalid_records'])}",
+        "limitation: sample status is not live telemetry",
+    ]
+
+    return "\n".join(lines)
+```
+
+### Reading guide
+
+- normalize_device copies the dictionary; the raw sample is not mutated.
+- validate_device returns evidence about validity and an explicit reason.
+- classify_device makes policy precedence visible: invalid, maintenance, offline, unknown, normal.
+- build_report aggregates data and does not print.
+- format_report presents an already-built report and does not reclassify anything.
+
+### Invariants to test
+
+1. received_records equals the number of supplied items.
+2. valid_records plus the number of invalid records equals received_records.
+3. Every valid record appears in exactly one name list.
+4. Invalid records have an index and a reason.
+5. The formatter does not mutate the report.
+
+
+## Main function
+
+```python
+def main():
+    raw_devices = [
+        {"name": "core-sw-01", "role": "switch", "status": "online", "management_ip": "192.0.2.10"},
+        {"name": "branch-rtr-01", "role": "router", "status": "offline", "management_ip": "192.0.2.20"},
+        {"name": "bad-device", "role": "router"},
+    ]
+
+    report = build_report(raw_devices)
+    print(format_report(report))
+
+
+if __name__ == "__main__":
+    main()
+```
+
+## Definition of done
+
+- [ ] contract مکتوب است.
+- [ ] input ساختگی و غیرحساس است.
+- [ ] normal/empty/invalid testها وجود دارند.
+- [ ] AI code line-by-line review شده است.
+- [ ] report limitationها را پنهان نمی‌کند.
+- [ ] code هیچ تغییر production انجام نمی‌دهد.
+
+## Project tests
+
+```python
+def test_empty_inventory():
+    report = build_report([])
+    assert report["received_records"] == 0
+
+
+def test_offline_is_reported_once():
+    report = build_report([
+        {"name": "r1", "role": "router", "status": "offline", "management_ip": "192.0.2.1"}
+    ])
+    assert report["attention_names"] == ["r1"]
+
+
+def test_invalid_is_visible():
+    report = build_report([{"name": "r1"}])
+    assert len(report["invalid_records"]) == 1
+```
+
+## README contract
+
+هدف: گزارش کیفیت inventory نمونه.
+
+Input: list of device dictionaries.
+
+Output: report dictionary و text قابل خواندن.
+
+Safety: بدون device access، credential، network call یا تغییر file.
+
+Limitations: statusها telemetry واقعی نیستند؛ IPv4 validation کامل نیست.
+
+## AI review prompt
+
+```text
+این mini project را review کن. ابتدا acceptance criteria را با code مقایسه کن.
+هر assumption را فهرست کن. Testهای missing را پیشنهاد بده.
+هیچ action production یا dependency خارجی اضافه نکن.
+```
+
+## Day 5 capstone: build a report you can defend
+
+Today turns the first week into one small, safe product. The success condition is not a large program. It is a narrow program whose inputs, decisions, tests, and limits another learner can explain.
+
+### The project boundary
+
+Inventory Health Reporter reads fictional in-memory records and returns a structured report plus readable text. It has no credentials, no network requests, no file modification, no subprocesses, and no device commands.
+
+### Outcome map
+
+| Stage | Artifact | Evidence of completion |
+|---|---|---|
+| Understand | problem statement and contract | reviewer can state what is in and out of scope |
+| Design | functions and data flow | each function has one responsibility |
+| Generate with AI | bounded draft or review | learner reads and tests every line |
+| Explain | README and runbook | another learner can run the safe example |
+| Test | small assertions | normal, empty, invalid, and offline cases pass |
+| Debug | diary entry | one failure is reproduced and fixed |
+
+## Problem statement
+
+The reporter answers a narrow question: what did the supplied sample inventory say, and which records could not be trusted?
+
+Engineering limit: It does not discover devices, contact devices, change devices, or claim live network truth.
+
+Questions to answer before moving on:
+
+- What evidence enters this stage?
+- What artifact leaves this stage?
+- What could make this stage misleading?
+- Which test or review check detects that problem?
+
+## Acceptance criteria
+
+A criterion is observable behavior, not a vague wish such as make it good.
+
+Engineering limit: Every criterion should map to at least one test or review check.
+
+Questions to answer before moving on:
+
+- What evidence enters this stage?
+- What artifact leaves this stage?
+- What could make this stage misleading?
+- Which test or review check detects that problem?
+
+## Input contract
+
+Input is a list of device-shaped dictionaries from a fictional source.
+
+Engineering limit: A real source would need provenance, freshness, access control, and change review.
+
+Questions to answer before moving on:
+
+- What evidence enters this stage?
+- What artifact leaves this stage?
+- What could make this stage misleading?
+- Which test or review check detects that problem?
+
+## Normalization
+
+Normalization makes permitted cosmetic changes explicit, such as trimming a name.
+
+Engineering limit: It must never silently invent missing evidence.
+
+Questions to answer before moving on:
+
+- What evidence enters this stage?
+- What artifact leaves this stage?
+- What could make this stage misleading?
+- Which test or review check detects that problem?
+
+## Validation
+
+Validation decides whether a record is eligible for a status conclusion.
+
+Engineering limit: Invalid records remain visible with a reason.
+
+Questions to answer before moving on:
+
+- What evidence enters this stage?
+- What artifact leaves this stage?
+- What could make this stage misleading?
+- Which test or review check detects that problem?
+
+## Classification
+
+Classification assigns a safe report bucket using written policy.
+
+Engineering limit: The bucket is an interpretation, not a physical action.
+
+Questions to answer before moving on:
+
+- What evidence enters this stage?
+- What artifact leaves this stage?
+- What could make this stage misleading?
+- Which test or review check detects that problem?
+
+## Aggregation
+
+Aggregation counts and lists results so that a reviewer can see the shape of input.
+
+Engineering limit: Counts should obey simple invariants.
+
+Questions to answer before moving on:
+
+- What evidence enters this stage?
+- What artifact leaves this stage?
+- What could make this stage misleading?
+- Which test or review check detects that problem?
+
+## Formatting
+
+Formatting turns a report dictionary into readable text without changing its meaning.
+
+Engineering limit: Presentation bugs must not modify the underlying facts.
+
+Questions to answer before moving on:
+
+- What evidence enters this stage?
+- What artifact leaves this stage?
+- What could make this stage misleading?
+- Which test or review check detects that problem?
+
+## Tests
+
+Tests preserve promised behavior across ordinary, malformed, empty, and boundary inputs.
+
+Engineering limit: A passing test suite is evidence about the cases it covers, not all possible reality.
+
+Questions to answer before moving on:
+
+- What evidence enters this stage?
+- What artifact leaves this stage?
+- What could make this stage misleading?
+- Which test or review check detects that problem?
+
+## Runbook
+
+A runbook tells the human how to execute, inspect, and stop.
+
+Engineering limit: It should include limitations and an escalation path.
+
+Questions to answer before moving on:
+
+- What evidence enters this stage?
+- What artifact leaves this stage?
+- What could make this stage misleading?
+- Which test or review check detects that problem?
+
+## AI review
+
+AI can propose tests, explain code, and find ambiguity.
+
+Engineering limit: Human review owns the data contract and any production decision.
+
+Questions to answer before moving on:
+
+- What evidence enters this stage?
+- What artifact leaves this stage?
+- What could make this stage misleading?
+- Which test or review check detects that problem?
+
+## Definition of done
+
+Done means criteria, tests, documentation, and safety limits are present.
+
+Engineering limit: Done does not mean ready to automate production changes.
+
+Questions to answer before moving on:
+
+- What evidence enters this stage?
+- What artifact leaves this stage?
+- What could make this stage misleading?
+- Which test or review check detects that problem?
+
+## Reference architecture
+
+The data flow remains intentionally small:
+
+raw records → normalize allowed text → validate contract → classify records → aggregate report → format for human review
+
+Each arrow represents a function boundary. A function should return data rather than print or change external state. Keeping this separation makes a failure easier to locate.
+
+## Suggested function responsibilities
+
+| Function | Responsibility | Must not do |
+|---|---|---|
+| normalize_device | make approved cosmetic changes | guess missing fields |
+| validate_device | return validity and reason | declare a device healthy |
+| classify_device | select a report bucket | contact a device |
+| build_report | aggregate counts and names | conceal invalid input |
+| format_report | present known report fields | alter decisions |
+| main | assemble fictional demo data | become business logic |
+
+## Build plan: one small step at a time
+
+1. Write three fictional records: online, offline, and invalid.
+2. Write the expected report in plain language before code.
+3. Define the smallest contract that distinguishes the records.
+4. Implement normalization only if the contract allows it.
+5. Validate one record at a time and return an explicit reason.
+6. Classify valid records; preserve unknown and suppressed states.
+7. Aggregate counts without changing source records.
+8. Write one assertion for every acceptance criterion.
+9. Deliberately create one failing test and record the symptom.
+10. Ask AI for missing cases, then evaluate each suggestion yourself.
+11. Add a short README with scope and limitations.
+12. Stop: do not connect the project to a real network in Week 1.
+
+## Contract worksheet
+
+| Field | Required? | Type | Allowed values or range | Example |
+|---|---:|---|---|---|
+| name | yes | string | non-empty after trim | branch-rtr-01 |
+| role | optional in this project | string | documented team vocabulary | router |
+| status | yes | string | online, offline, unknown | offline |
+| maintenance | optional | Boolean | True or False only | False |
+| management_ip | optional demo context | string | fictional documentation address only | 192.0.2.20 |
+
+A missing required field produces an invalid record and a reason. A value outside the allowed status vocabulary produces an unknown or invalid result according to the written policy; do not decide silently in code.
+
+## Test catalogue
+
+Use the following catalogue as a review aid. Each item is a test idea, not a promise about a live network.
+
+### Test 01: empty inventory
+
+Expected observation: received count is zero and no healthy claim is made.
+Why it matters: empty is an observation gap, not proof of health.
+
+Test note: arrange only fictional data, call the smallest responsible function, then assert one clear fact. Keep the fixture small enough that a failed result is explainable.
+
+Review questions:
+
+- Does this test prove behavior rather than an implementation detail?
+- Could an earlier validation step make the result different?
+- Would the test still make sense if formatting changed?
+- What limitation remains after it passes?
+
+### Test 02: one online record
+
+Expected observation: normal count is one.
+Why it matters: baseline happy path.
+
+Test note: arrange only fictional data, call the smallest responsible function, then assert one clear fact. Keep the fixture small enough that a failed result is explainable.
+
+Review questions:
+
+- Does this test prove behavior rather than an implementation detail?
+- Could an earlier validation step make the result different?
+- Would the test still make sense if formatting changed?
+- What limitation remains after it passes?
+
+### Test 03: one offline record
+
+Expected observation: attention list contains that name once.
+Why it matters: main operational report path.
+
+Test note: arrange only fictional data, call the smallest responsible function, then assert one clear fact. Keep the fixture small enough that a failed result is explainable.
+
+Review questions:
+
+- Does this test prove behavior rather than an implementation detail?
+- Could an earlier validation step make the result different?
+- Would the test still make sense if formatting changed?
+- What limitation remains after it passes?
+
+### Test 04: missing name
+
+Expected observation: invalid list contains a reason.
+Why it matters: identity is required for useful reporting.
+
+Test note: arrange only fictional data, call the smallest responsible function, then assert one clear fact. Keep the fixture small enough that a failed result is explainable.
+
+Review questions:
+
+- Does this test prove behavior rather than an implementation detail?
+- Could an earlier validation step make the result different?
+- Would the test still make sense if formatting changed?
+- What limitation remains after it passes?
+
+### Test 05: missing status
+
+Expected observation: invalid list contains a reason.
+Why it matters: state cannot be inferred.
+
+Test note: arrange only fictional data, call the smallest responsible function, then assert one clear fact. Keep the fixture small enough that a failed result is explainable.
+
+Review questions:
+
+- Does this test prove behavior rather than an implementation detail?
+- Could an earlier validation step make the result different?
+- Would the test still make sense if formatting changed?
+- What limitation remains after it passes?
+
+### Test 06: unknown status
+
+Expected observation: unknown is visible rather than coerced to online.
+Why it matters: preserve uncertainty.
+
+Test note: arrange only fictional data, call the smallest responsible function, then assert one clear fact. Keep the fixture small enough that a failed result is explainable.
+
+Review questions:
+
+- Does this test prove behavior rather than an implementation detail?
+- Could an earlier validation step make the result different?
+- Would the test still make sense if formatting changed?
+- What limitation remains after it passes?
+
+### Test 07: mixed case status
+
+Expected observation: normalization policy is exercised.
+Why it matters: source formatting varies.
+
+Test note: arrange only fictional data, call the smallest responsible function, then assert one clear fact. Keep the fixture small enough that a failed result is explainable.
+
+Review questions:
+
+- Does this test prove behavior rather than an implementation detail?
+- Could an earlier validation step make the result different?
+- Would the test still make sense if formatting changed?
+- What limitation remains after it passes?
+
+### Test 08: status as Boolean
+
+Expected observation: invalid rather than numeric-like status.
+Why it matters: avoid type confusion.
+
+Test note: arrange only fictional data, call the smallest responsible function, then assert one clear fact. Keep the fixture small enough that a failed result is explainable.
+
+Review questions:
+
+- Does this test prove behavior rather than an implementation detail?
+- Could an earlier validation step make the result different?
+- Would the test still make sense if formatting changed?
+- What limitation remains after it passes?
+
+### Test 09: status as number
+
+Expected observation: invalid rather than a truthy/falsy conclusion.
+Why it matters: avoid hidden coercion.
+
+Test note: arrange only fictional data, call the smallest responsible function, then assert one clear fact. Keep the fixture small enough that a failed result is explainable.
+
+Review questions:
+
+- Does this test prove behavior rather than an implementation detail?
+- Could an earlier validation step make the result different?
+- Would the test still make sense if formatting changed?
+- What limitation remains after it passes?
+
+### Test 10: record as string
+
+Expected observation: invalid without crash.
+Why it matters: external data shape can be wrong.
+
+Test note: arrange only fictional data, call the smallest responsible function, then assert one clear fact. Keep the fixture small enough that a failed result is explainable.
+
+Review questions:
+
+- Does this test prove behavior rather than an implementation detail?
+- Could an earlier validation step make the result different?
+- Would the test still make sense if formatting changed?
+- What limitation remains after it passes?
+
+### Test 11: duplicate name
+
+Expected observation: policy is explicit and output auditable.
+Why it matters: identity collision is ambiguous.
+
+Test note: arrange only fictional data, call the smallest responsible function, then assert one clear fact. Keep the fixture small enough that a failed result is explainable.
+
+Review questions:
+
+- Does this test prove behavior rather than an implementation detail?
+- Could an earlier validation step make the result different?
+- Would the test still make sense if formatting changed?
+- What limitation remains after it passes?
+
+### Test 12: maintenance offline
+
+Expected observation: suppressed reason remains visible.
+Why it matters: exception must not hide evidence.
+
+Test note: arrange only fictional data, call the smallest responsible function, then assert one clear fact. Keep the fixture small enough that a failed result is explainable.
+
+Review questions:
+
+- Does this test prove behavior rather than an implementation detail?
+- Could an earlier validation step make the result different?
+- Would the test still make sense if formatting changed?
+- What limitation remains after it passes?
+
+### Test 13: extra field
+
+Expected observation: contract behavior is documented.
+Why it matters: forward compatibility.
+
+Test note: arrange only fictional data, call the smallest responsible function, then assert one clear fact. Keep the fixture small enough that a failed result is explainable.
+
+Review questions:
+
+- Does this test prove behavior rather than an implementation detail?
+- Could an earlier validation step make the result different?
+- Would the test still make sense if formatting changed?
+- What limitation remains after it passes?
+
+### Test 14: empty string name
+
+Expected observation: invalid after trim.
+Why it matters: whitespace is not identity.
+
+Test note: arrange only fictional data, call the smallest responsible function, then assert one clear fact. Keep the fixture small enough that a failed result is explainable.
+
+Review questions:
+
+- Does this test prove behavior rather than an implementation detail?
+- Could an earlier validation step make the result different?
+- Would the test still make sense if formatting changed?
+- What limitation remains after it passes?
+
+### Test 15: negative count
+
+Expected observation: invariant violation becomes visible.
+Why it matters: counter bugs should not look normal.
+
+Test note: arrange only fictional data, call the smallest responsible function, then assert one clear fact. Keep the fixture small enough that a failed result is explainable.
+
+Review questions:
+
+- Does this test prove behavior rather than an implementation detail?
+- Could an earlier validation step make the result different?
+- Would the test still make sense if formatting changed?
+- What limitation remains after it passes?
+
+### Test 16: invalid exceeds received
+
+Expected observation: invariant violation becomes visible.
+Why it matters: aggregation must be coherent.
+
+Test note: arrange only fictional data, call the smallest responsible function, then assert one clear fact. Keep the fixture small enough that a failed result is explainable.
+
+Review questions:
+
+- Does this test prove behavior rather than an implementation detail?
+- Could an earlier validation step make the result different?
+- Would the test still make sense if formatting changed?
+- What limitation remains after it passes?
+
+### Test 17: format report
+
+Expected observation: text includes counts and limitations.
+Why it matters: output is a product surface.
+
+Test note: arrange only fictional data, call the smallest responsible function, then assert one clear fact. Keep the fixture small enough that a failed result is explainable.
+
+Review questions:
+
+- Does this test prove behavior rather than an implementation detail?
+- Could an earlier validation step make the result different?
+- Would the test still make sense if formatting changed?
+- What limitation remains after it passes?
+
+### Test 18: test failure
+
+Expected observation: minimal fixture names the expected behavior.
+Why it matters: debugging must be repeatable.
+
+Test note: arrange only fictional data, call the smallest responsible function, then assert one clear fact. Keep the fixture small enough that a failed result is explainable.
+
+Review questions:
+
+- Does this test prove behavior rather than an implementation detail?
+- Could an earlier validation step make the result different?
+- Would the test still make sense if formatting changed?
+- What limitation remains after it passes?
+
+### Test 19: AI suggestion
+
+Expected observation: new test added before rule change.
+Why it matters: avoid blind acceptance.
+
+Test note: arrange only fictional data, call the smallest responsible function, then assert one clear fact. Keep the fixture small enough that a failed result is explainable.
+
+Review questions:
+
+- Does this test prove behavior rather than an implementation detail?
+- Could an earlier validation step make the result different?
+- Would the test still make sense if formatting changed?
+- What limitation remains after it passes?
+
+### Test 20: handoff
+
+Expected observation: operator sees evidence and limitation.
+Why it matters: human remains responsible.
+
+Test note: arrange only fictional data, call the smallest responsible function, then assert one clear fact. Keep the fixture small enough that a failed result is explainable.
+
+Review questions:
+
+- Does this test prove behavior rather than an implementation detail?
+- Could an earlier validation step make the result different?
+- Would the test still make sense if formatting changed?
+- What limitation remains after it passes?
+
+## Debugging drill
+
+Imagine this symptom: an offline record in maintenance appears in the attention list.
+
+Do not begin by rewriting the whole project. Instead:
+
+1. Create one fictional record with offline status and maintenance set to True.
+2. Write the expected bucket, suppressed, in a failing assertion.
+3. Inspect the classification order: invalid, maintenance, offline, normal.
+4. Name each condition in plain language.
+5. Make the smallest policy-preserving change.
+6. Run the original tests plus the new regression test.
+7. Add the result and remaining uncertainty to the debug diary.
+
+A good fix changes the fewest ideas necessary and leaves a test behind.
+
+## AI collaboration protocol
+
+Use an AI assistant as a reviewer and explainer, not as an unaccountable author.
+
+Prompt template:
+
+Please review this small Python inventory reporter. First restate the written input contract. Then list type, empty-input, boundary, and formatting tests that are missing. Do not add a network connection, credentials, third-party dependency, file write, or device action. For every recommendation, explain which acceptance criterion it supports.
+
+After receiving a response:
+
+- Mark each suggestion as accept, reject, or needs policy decision.
+- Convert accepted suggestions into a minimal test before changing implementation.
+- Read the generated code line by line and explain every condition.
+- Reject a suggestion whose assumptions are not supported by the contract.
+- Keep the final human-readable reason beside each classification.
+
+## README template
+
+### Purpose
+
+Summarize fictional inventory quality and offline status for learning. The program reports observations; it does not operate infrastructure.
+
+### Safe input
+
+Pass only a Python list of fictional dictionaries. Do not paste production exports, credentials, private IP plans, or customer data into this lesson.
+
+### Output
+
+A report dictionary with received, valid, invalid, normal, attention, suppressed, and unknown information, followed by readable text.
+
+### Limitations
+
+The sample status is not telemetry. IPv4 and timestamps are not fully validated in this Week 1 version. Empty input does not prove a healthy fleet. Any operational response requires human review.
+
+### How to verify
+
+Run the test cases, inspect one formatted report, and compare every count against the supplied sample input.
+
+## Quality gates before handoff
+
+- The project has a written scope and no hidden side effects.
+- The input contract distinguishes required from optional fields.
+- Invalid input remains visible with a reason.
+- Normal, offline, unknown, suppressed, empty, and malformed examples have tests or a stated policy.
+- Aggregate counts can be reconciled with the input list.
+- A reader can distinguish evidence from inference.
+- The README states what the program does not prove.
+- AI suggestions are traceable to a test or rejected with a reason.
+- No output is presented as a production alert without human validation.
+
+## آزمون مفهومی ۱۰سؤالی
+
+1. چرا capstone با دادهٔ ساختگی کار می‌کند؟
+پاسخ: برای تمرکز بر contract و test بدون افشای داده یا ایجاد side effect.
+
+2. چرا formatting نباید تصمیم policy را تغییر دهد؟
+پاسخ: چون presentation و business rule مسئولیت‌های جدا هستند.
+
+3. فایدهٔ explicit invalid reason چیست؟
+پاسخ: خطای data quality را قابل پیگیری و اصلاح می‌کند.
+
+4. چرا empty inventory پیام healthy ندارد؟
+پاسخ: چون observation وجود ندارد.
+
+5. چرا function کوچک برای debugging مفید است؟
+پاسخ: دامنهٔ علت احتمالی را محدود می‌کند.
+
+6. چرا test پیش از تغییر پیشنهادی AI نوشته می‌شود؟
+پاسخ: تا behavior مورد نظر روشن و regression قابل تشخیص باشد.
+
+7. چه تفاوتی بین report و action وجود دارد؟
+پاسخ: report evidence را نشان می‌دهد؛ action در دنیای واقعی تغییر ایجاد می‌کند.
+
+8. چرا duplicate name policy می‌خواهد؟
+پاسخ: چون مشخص نیست کدام evidence باید authoritative باشد.
+
+9. Definition of done چه چیزی را اضافه می‌کند؟
+پاسخ: معیار قابل مشاهده برای پایان کیفیت‌دار پروژه.
+
+10. مهم‌ترین limitation این پروژه چیست؟
+پاسخ: statusهای نمونه telemetry واقعی شبکه نیستند.
+
+## منابع این جلسه
+
+- [Official Python Tutorial](https://docs.python.org/3/tutorial/)
+- [Python for Everybody](https://www.py4e.com/)
+- [CS50's Introduction to Programming with Python](https://cs50.harvard.edu/python/)
+- [Think Python, third edition](https://allendowney.github.io/ThinkPython/)
+- [Automate the Boring Stuff with Python](https://automatetheboringstuff.com/)
+
+## پایان هفته: reflection
+
+در پنج تا هشت جمله توضیح بده چگونه یک piece of code از problem statement به contract، implementation، test، report و human decision می‌رسد. اگر نتوانستی یک مرحله را توضیح دهی، همان مرحله نقطهٔ مطالعهٔ بعدی توست.
+
+
 **مسیر:** پایتون برای مهندسان شبکه  
 **هفته:** 1، Python Foundations  
 **جلسه:** 5 از ۵

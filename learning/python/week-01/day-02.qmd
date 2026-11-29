@@ -5,6 +5,1081 @@ subtitle: "Python for Network Engineers | Week 1 | Day 2"
 ::: {.persian}
 # Variables and Core Data Types
 
+::: {.nf-outcome}
+**نقشهٔ روز:** امروز Variable و Data Type را فهرست حفظ نمی‌کنیم. آن‌ها را ابزاری برای فهم «دادهٔ قابل اعتماد» می‌بینیم: داده چه شکلی دارد، چه چیزی معتبر است، چه چیزی باید report شود و AI بر چه قراردادی باید کد تولید کند.
+:::
+
+## AI-first core: Data is evidence
+
+وقتی یک ابزار automation می‌گوید «سه device offline هستند»، این جمله فقط وقتی ارزش دارد که بدانیم داده از کجا آمده، status چه معنایی دارد و رکوردهای ناقص چه شده‌اند. Python برای ما راهی است که این تصمیم‌ها را صریح، قابل test و قابل review کنیم.
+
+```text
+Raw inventory → Validate → Normalize → Analyze → Report → Human decision
+```
+
+AI می‌تواند code این زنجیره را پیشنهاد دهد، اما نمی‌تواند بدون قرارداد روشن تشخیص دهد که `"OFFLINE"`، `False`، `"down"` و status غایب باید چه معنایی داشته باشند. این تصمیم، بخشی از design مهندسی است.
+
+## مسئلهٔ واقعی: دو inventory ناسازگار
+
+تیم شبکه از دو سایت داده دریافت کرده است:
+
+```python
+site_a = [
+    {"name": "core-sw-01", "role": "switch", "status": "online", "management_ip": "192.0.2.10"},
+    {"name": "branch-rtr-01", "role": "router", "status": "offline", "management_ip": "192.0.2.20"},
+]
+
+site_b = [
+    {"name": "lab-fw-01", "role": "firewall", "status": " OFFLINE ", "management_ip": "192.0.2.30"},
+    {"name": "unknown-device", "role": "router", "management_ip": "192.0.2.40"},
+]
+```
+
+قبل از code باید پاسخ دهیم:
+
+1. آیا `" OFFLINE "` همان offline است؟ در این lab: بله، پس normalize می‌شود.
+2. آیا رکورد بدون `status` online است؟ خیر؛ evidence کافی نداریم.
+3. آیا IP text لزوماً IP معتبر است؟ خیر؛ در این روز فقط schema پایه را بررسی می‌کنیم.
+4. آیا برنامه باید دادهٔ خراب را حذف کند؟ خیر؛ باید آن را با دلیل report کند.
+
+## قرارداد داده
+
+**Data contract (دیتا کانترکت؛ قرارداد داده)** توافقی مکتوب دربارهٔ شکل، type و ارزش مجاز داده است. Contract امروز:
+
+| فیلد | type | rule | مثال |
+|---|---|---|---|
+| `name` | `str` | نباید خالی باشد | `"core-sw-01"` |
+| `role` | `str` | نباید خالی باشد | `"switch"` |
+| `status` | `str` | فقط `online`, `offline`, `unknown` | `"offline"` |
+| `management_ip` | `str` | فعلاً text غیرخالی | `"192.0.2.10"` |
+
+Contract یک واقعیت طبیعت نیست؛ تصمیم project است. اگر product owner بگوید status=`maintenance` هم معتبر است، contract، testها و logic باید با هم تغییر کنند.
+
+## Type در خدمت تصمیم
+
+| Type | چرا در پروژه مهم است؟ | خطای رایج AI یا beginner |
+|---|---|---|
+| `str` | نام، نقش و status قابل نمایش هستند | فرض‌کردن اینکه هر text معنای معتبر دارد |
+| `int` | شمارش deviceها | concatenate مستقیم با text |
+| `bool` | نتیجهٔ یک condition، نه جایگزین status domain | تبدیل `False` به offline بدون قرارداد |
+| `list` | مجموعهٔ inventory | فرض اینکه هر item یک dict است |
+| `dict` | یک record با key/value | دسترسی مستقیم به key گمشده |
+| `None` | نبودن value یا نتیجهٔ نامعتبر | اشتباه‌گرفتن آن با string خالی |
+
+### یک تفاوت مهم
+
+```python
+status = "offline"
+is_offline = status == "offline"
+```
+
+`status` یک **fact گزارش‌شده** از input است؛ `is_offline` یک **نتیجهٔ boolean** از قانون ماست. اگر این دو را یکی بگیریم، code مبهم و testها ناقص می‌شوند.
+
+## طراحی قبل از prompt
+
+```text
+Input: list of device records; بعضی ممکن است ناقص یا حتی غیر-dictionary باشند.
+Output: normalized device یا reason مشخص برای invalid بودن.
+Constraints: Python standard library؛ بدون network/file/device access.
+Failure policy: data خراب report شود، نه اینکه silently حذف یا برنامه crash شود.
+Tests: valid, whitespace, missing key, wrong type, unsupported status.
+```
+
+فقط پس از نوشتن این design، prompt حرفه‌ای برای AI معنا دارد:
+
+```text
+در Python functionی به نام normalize_device بنویس.
+ورودی ممکن است dictionary یا دادهٔ نامعتبر باشد.
+برای record معتبر name، role، status و management_ip باید string غیرخالی باشند.
+status را با strip و lower یک‌دست کن و فقط online/offline/unknown را بپذیر.
+خروجی tuple شامل (normalized_device, reason) باشد.
+کد هیچ اثر جانبی نداشته باشد و پنج test case ارائه کن.
+قبل از code، assumption و limitationها را توضیح بده.
+```
+
+## کد پیشنهادی و review
+
+```python
+ALLOWED_STATUSES = {"online", "offline", "unknown"}
+
+
+def normalize_device(raw_device):
+    if not isinstance(raw_device, dict):
+        return None, "record is not a dictionary"
+
+    name = raw_device.get("name")
+    role = raw_device.get("role")
+    status = raw_device.get("status")
+    management_ip = raw_device.get("management_ip")
+
+    fields = [name, role, status, management_ip]
+    if not all(isinstance(value, str) and value.strip() for value in fields):
+        return None, "required text field is missing or invalid"
+
+    normalized_status = status.strip().lower()
+    if normalized_status not in ALLOWED_STATUSES:
+        return None, f"unsupported status: {status}"
+
+    return {
+        "name": name.strip(),
+        "role": role.strip().lower(),
+        "status": normalized_status,
+        "management_ip": management_ip.strip(),
+    }, None
+```
+
+کد را line-by-line توضیح بده:
+
+- `ALLOWED_STATUSES` domain valueهای پذیرفته‌شده را کنار هم نگه می‌دارد.
+- `isinstance` پیش از `.get` بررسی می‌کند که record واقعاً dictionary است.
+- `.get` نبود key را به `None` تبدیل می‌کند تا بتوانیم reason مناسبی بسازیم.
+- `all(...)` می‌گوید همهٔ fieldها باید text غیرخالی باشند.
+- `strip().lower()` فقط normalization است؛ اعتبار IP را ثابت نمی‌کند.
+- tuple خروجی نشان می‌دهد result موفق است یا دلیل شکست چیست.
+
+## Test قبل از اعتماد
+
+```python
+def check(actual, expected, label):
+    if actual == expected:
+        print(f"PASS: {label}")
+    else:
+        print(f"FAIL: {label}")
+        print("expected:", expected)
+        print("actual:  ", actual)
+
+
+valid, reason = normalize_device({
+    "name": "r1", "role": "Router", "status": " OFFLINE ", "management_ip": "192.0.2.1"
+})
+check(valid["status"], "offline", "status normalization")
+check(reason, None, "valid record has no error reason")
+
+invalid, reason = normalize_device({"name": "r2", "role": "router", "management_ip": "192.0.2.2"})
+check(invalid, None, "missing status is invalid")
+check(reason, "required text field is missing or invalid", "missing status reason")
+```
+
+### Test matrix
+
+| Test | Input | Expected evidence |
+|---|---|---|
+| Valid | همهٔ fieldها درست | normalized record و reason=`None` |
+| Whitespace | `" OFFLINE "` | status=`"offline"` |
+| Missing key | بدون `role` | result=`None` و reason روشن |
+| Wrong type | status=`True` | invalid؛ bool جای status نیست |
+| Unsupported | status=`"sleeping"` | invalid؛ domain rule نقض شده |
+
+## Failure case: truthiness دام پنهان
+
+```python
+if device.get("status"):
+    print("device is online")
+```
+
+این code اشتباه است. هر string غیرخالی، از جمله `"offline"`، truthy است. وجود data با معنای data فرق دارد. قانون صحیح باید صریح باشد:
+
+```python
+if device.get("status") == "online":
+    print("device status is reported as online")
+```
+
+حتی این جمله هم می‌گوید **reported as online**، نه اینکه اتصال واقعی device را اثبات می‌کند.
+
+## Lab Day 02
+
+1. پنج record مطابق test matrix بساز.
+2. قبل از اجرا، expected result هرکدام را بنویس.
+3. `normalize_device` را اجرا کن.
+4. برای هر invalid record، reason را در report نگه دار.
+5. یک status تازه مثل `maintenance` اضافه کن؛ سپس تصمیم بگیر contract باید تغییر کند یا آن record invalid بماند.
+6. از AI بخواه فقط یک test جدید پیشنهاد دهد؛ دلیلش را قبل از اجرای آن نقد کن.
+
+## Debugging protocol
+
+اگر `AttributeError: 'bool' object has no attribute 'strip'` دیدی:
+
+1. خطی که `.strip()` را صدا زده پیدا کن.
+2. value واقعی و type آن را inspect کن.
+3. hypothesis بنویس: status boolean است، نه string.
+4. validation را **قبل از** normalization قرار بده.
+5. test با `status=True` را نگه دار تا regression رخ ندهد.
+
+## معیار موقت تکمیل Day 02
+
+- [ ] می‌توانم schema و domain value را فرق بگذارم.
+- [ ] می‌توانم پنج failure case برای input طراحی کنم.
+- [ ] می‌دانم چرا data ناقص باید report شود.
+- [ ] می‌توانم `None`، string و boolean را در این پروژه تفسیر کنم.
+- [ ] می‌توانم promptی بنویسم که AI را به code محدود و testable هدایت کند.
+
+## از دادهٔ معتبر تا گزارش قابل اعتماد
+
+Validation یک دروازه است، نه پایان کار. پس از آن باید مشخص کنیم چه داده‌ای وارد analysis می‌شود و چه داده‌ای همراه با reason در گزارش کیفیت داده باقی می‌ماند. حذف خاموش record خراب باعث می‌شود total ظاهراً بهتر شود، اما تصمیم‌گیر نداند چه چیزی را ندیده است.
+
+```python
+def validate_inventory(raw_devices):
+    valid_devices = []
+    invalid_records = []
+
+    for index, raw_device in enumerate(raw_devices):
+        device, reason = normalize_device(raw_device)
+        if reason is None:
+            valid_devices.append(device)
+        else:
+            invalid_records.append({
+                "index": index,
+                "record": raw_device,
+                "reason": reason,
+            })
+
+    return valid_devices, invalid_records
+```
+
+### چرا index را نگه می‌داریم؟
+
+اگر input از CSV یا API آمده باشد، تیم باید بتواند record خراب را دوباره پیدا کند. `index` در این lab ساده‌ترین نشانهٔ مکان است. در محیط واقعی ممکن است row number، request ID، source system و timestamp هم لازم باشد. هیچ‌کدام نباید secret یا اطلاعات شخصی غیرضروری را در log عمومی افشا کنند.
+
+## تحلیل فقط روی دادهٔ معتبر
+
+```python
+def build_status_summary(valid_devices, invalid_records):
+    offline_names = []
+    status_counts = {"online": 0, "offline": 0, "unknown": 0}
+
+    for device in valid_devices:
+        status = device["status"]
+        status_counts[status] += 1
+        if status == "offline":
+            offline_names.append(device["name"])
+
+    return {
+        "received_records": len(valid_devices) + len(invalid_records),
+        "valid_records": len(valid_devices),
+        "invalid_records": invalid_records,
+        "status_counts": status_counts,
+        "offline_names": offline_names,
+    }
+```
+
+پرسش review: چرا `status_counts[status] += 1` اینجا امن‌تر از یک if طولانی است؟ چون validation پیش‌تر تضمین کرده status یکی از valueهای قرارداد است. اگر validation حذف شود، همین خط ممکن است `KeyError` بدهد؛ بنابراین ترتیب مراحل بخشی از design است.
+
+## expected output را قبل از اجرا بنویس
+
+برای input زیر بدون اجرای code، report را پیش‌بینی کن:
+
+```python
+raw_devices = [
+    {"name": "sw1", "role": "switch", "status": "online", "management_ip": "192.0.2.11"},
+    {"name": "r1", "role": "router", "status": "offline", "management_ip": "192.0.2.12"},
+    {"name": "fw1", "role": "firewall", "status": "UNKNOWN", "management_ip": "192.0.2.13"},
+    {"name": "bad", "role": "router", "management_ip": "192.0.2.14"},
+]
+```
+
+پاسخ مورد انتظار: received=4، valid=3، invalid=1، online=1، offline=1، unknown=1، و offline_names فقط `r1` است. اگر نتیجه فرق داشت، ابتدا contract را دوباره بخوان؛ سپس code را.
+
+## تست‌های رفتار، نه implementation
+
+```python
+def test_valid_inventory_summary():
+    valid, invalid = validate_inventory([
+        {"name": "r1", "role": "router", "status": "offline", "management_ip": "192.0.2.1"},
+        {"name": "sw1", "role": "switch", "status": "online", "management_ip": "192.0.2.2"},
+    ])
+    report = build_status_summary(valid, invalid)
+    assert report["received_records"] == 2
+    assert report["offline_names"] == ["r1"]
+    assert report["status_counts"]["online"] == 1
+
+
+def test_invalid_record_is_visible():
+    valid, invalid = validate_inventory([{"name": "r1"}])
+    report = build_status_summary(valid, invalid)
+    assert report["valid_records"] == 0
+    assert len(report["invalid_records"]) == 1
+    assert "status" in report["invalid_records"][0]["reason"] or report["invalid_records"]
+```
+
+در test دوم، assertion آخر عمداً ضعیف است. آن را نقد کن: reason فعلی ممکن است متن عمومی باشد. Test بهتر باید رفتار contract را بسنجد، نه متن شکنندهٔ implementation؛ مثلاً reason non-empty باشد یا error code ساختاریافته داشته باشیم.
+
+## طراحی بهتر error evidence
+
+در نسخهٔ بعد می‌توانیم به‌جای reason text، code ثابت برگردانیم:
+
+```python
+MISSING_OR_INVALID_FIELD = "missing_or_invalid_required_field"
+UNSUPPORTED_STATUS = "unsupported_status"
+NOT_A_DICTIONARY = "not_a_dictionary"
+```
+
+مزیت: program یا test به text انسانی وابسته نیست. UI بعداً می‌تواند همان code را به فارسی یا انگلیسی نمایش دهد. این همان separation بین data برای machine و message برای human است.
+
+## پرسش‌های تصمیم‌گیری
+
+| وضعیت | تصمیم پیشنهادی | چرا؟ |
+|---|---|---|
+| `status="offline"` | در گزارش سلامت نشان بده | contract آن را domain value معتبر می‌داند |
+| status گم‌شده | invalid report کن | evidence برای نتیجه‌گیری نداریم |
+| `status="maintenance"` | تا تغییر contract invalid است | حدس‌زدن معنای آن خطرناک است |
+| IP خالی | invalid در این lab | reporter نمی‌تواند record کامل تحویل دهد |
+| IP با text عجیب | limitation را ثبت کن | validation واقعی IP هنوز هدف Day 02 نیست |
+
+## گزارش کوتاه مهندسی
+
+پس از lab، این پنج بخش را بنویس:
+
+1. **هدف:** چه کیفیت داده‌ای را سنجیدی؟
+2. **Contract:** کدام fieldها و valueها معتبر بودند؟
+3. **Evidence:** چه inputهایی واقعاً اجرا شدند؟
+4. **Result:** valid/invalid و status count چه بود؟
+5. **Limitation:** چه چیزی هنوز بررسی نشد، مثل معتبر بودن IPv4؟
+
+گزارش خوب نمی‌گوید «همه‌چیز درست است». می‌گوید «برای input نمونه و قرارداد مشخص، این رفتار مشاهده شد».
+
+## تمرین AI review
+
+این درخواست را بهتر کن:
+
+```text
+یک برنامه برای inventory بنویس که همه‌چیز را درست کند.
+```
+
+حداقل باید این موارد را اضافه کنی: Python version، input schema، allowed statusها، failure policy، side effect ممنوع، expected output و test matrix. سپس از AI بخواه پیش از code، ambiguityهای باقی‌مانده را به‌شکل question بپرسد.
+
+## آزمون ۱۰سؤالی Day 02
+
+1. Data contract چیست و چه چیزی را حل نمی‌کند؟
+2. چرا normalization پیش از analysis انجام می‌شود؟
+3. تفاوت `status` و `is_offline` چیست؟
+4. چرا `if status:` قانون سلامت device نیست؟
+5. چرا record خراب باید report شود؟
+6. validation type با validation domain چه تفاوتی دارد؟
+7. چرا `.get()` جای validation را نمی‌گیرد؟
+8. expected output چه کمکی به debugging می‌کند؟
+9. چرا text error و error code می‌توانند جدا باشند؟
+10. limitation مثال امروز دربارهٔ management IP چیست؟
+
+## آزمایشگاه کامل: Quality Gate برای inventory
+
+هدف lab ساختن یک quality gate کوچک است: قبل از اینکه inventory وارد گزارش شود، هر record باید از یک دروازهٔ مشخص عبور کند. این design از همان ابتدا جلوی «garbage in, confident report out» را می‌گیرد.
+
+### گام ۱: ورودی را تعریف کن
+
+```python
+raw_devices = [
+    {"name": "core-sw-01", "role": "switch", "status": "online", "management_ip": "192.0.2.10"},
+    {"name": "branch-rtr-01", "role": "router", "status": " OFFLINE ", "management_ip": "192.0.2.20"},
+    {"name": "lab-fw-01", "role": "firewall", "status": "unknown", "management_ip": "192.0.2.30"},
+    {"name": "incomplete-rtr", "role": "router", "management_ip": "192.0.2.40"},
+    "this is not a device record",
+]
+```
+
+پیش‌بینی کن:
+
+- تعداد inputها چقدر است؟
+- چند record معتبر می‌ماند؟
+- کدام نام باید در offline report دیده شود؟
+- کدام دو item باید invalid باشند؟
+
+### گام ۲: evidence را جدا کن
+
+```python
+valid_devices, invalid_records = validate_inventory(raw_devices)
+report = build_status_summary(valid_devices, invalid_records)
+
+print("received:", report["received_records"])
+print("valid:", report["valid_records"])
+print("offline:", report["offline_names"])
+print("invalid:", len(report["invalid_records"]))
+```
+
+در output به دنبال عدد زیبا نباش. اگر `received` برابر ۵، `valid` برابر ۳، offline شامل `branch-rtr-01` و invalid برابر ۲ نبود، اول input و expected result را مقایسه کن.
+
+### گام ۳: invalid record را قابل پیگیری کن
+
+```python
+for problem in report["invalid_records"]:
+    print("index:", problem["index"])
+    print("reason:", problem["reason"])
+    print("record:", problem["record"])
+    print("---")
+```
+
+در production ممکن است چاپ کل record باعث افشای secret شود. در این lab داده ساختگی است؛ با این حال عادت کن قبل از log کردن بپرسی «آیا این مقدار باید در گزارش انسانی دیده شود؟».
+
+## خروجی مورد انتظار و تفسیر
+
+| مشاهده | تفسیر درست | تفسیر نادرست |
+|---|---|---|
+| valid=3 | سه record با قرارداد فعلی سازگارند | فقط سه device در شبکه وجود دارد |
+| offline=[branch-rtr-01] | یک status گزارش‌شده offline است | اتصال واقعی آن device قطع است |
+| invalid=2 | دو input برای تصمیم‌گیری کافی نیستند | آن دو device اهمیتی ندارند |
+| unknown=1 | قرارداد value ناشناخته را می‌پذیرد | device حتماً سالم است |
+
+## توسعهٔ کوچک: validation قابل توضیح
+
+استفاده از text آزاد برای reason در نمونهٔ آغازین آسان است، اما در پروژهٔ بزرگ test را شکننده می‌کند. نسخهٔ design بهتر:
+
+```python
+ERROR_NOT_A_DICTIONARY = "not_a_dictionary"
+ERROR_REQUIRED_FIELD = "required_field_invalid"
+ERROR_UNSUPPORTED_STATUS = "unsupported_status"
+```
+
+سپس function می‌تواند code و detail را جدا برگرداند:
+
+```python
+return None, {
+    "code": ERROR_UNSUPPORTED_STATUS,
+    "detail": status,
+}
+```
+
+برای human می‌توانیم بعداً translation بسازیم؛ برای test فقط code ثابت را بررسی می‌کنیم. این design به‌ویژه وقتی API، UI و log جدا هستند مفید است.
+
+## تمرین‌های مرحله‌ای
+
+### تمرین ۱: roleهای مجاز
+
+یک مجموعهٔ `ALLOWED_ROLES` بساز که `router`، `switch` و `firewall` را بپذیرد. سپس تصمیم بگیر آیا `access-point` باید invalid باشد یا contract توسعه پیدا کند. پاسخ خوب باید دلیل product/design داشته باشد، نه فقط یک `if` جدید.
+
+### تمرین ۲: field اختیاری
+
+به contract فیلد اختیاری `site` اضافه کن. نبودن آن نباید record را invalid کند، اما اگر موجود است باید text غیرخالی باشد. این تمرین فرق required و optional را روشن می‌کند.
+
+### تمرین ۳: duplicate name
+
+دو record با نام یکسان وارد کن. آیا Day 2 باید آن را invalid بداند؟ پاسخ: هنوز نه لزوماً؛ duplicate policy یک rule جدید است و باید جداگانه تعریف، test و گزارش شود.
+
+### تمرین ۴: format IP
+
+بدون نوشتن code، design کن که validation واقعی IPv4 چه چیزهایی را بررسی می‌کند. سپس limitation فعلی را بنویس: «ما فقط non-empty text را چک کردیم.» به جای regex تصادفی، در روزهای آینده از ابزار استاندارد مناسب استفاده می‌کنیم.
+
+## سؤال‌هایی که باید از AI بپرسی
+
+1. چه assumptionی دربارهٔ case status کرده‌ای؟
+2. اگر value `None` یا boolean باشد، کجا handle می‌شود؟
+3. کدام branchها هنوز test ندارند؟
+4. آیا function input را mutate می‌کند؟ چگونه ثابت می‌کنی؟
+5. اگر error message برای انسان ترجمه شود، test به چه چیزی وابسته باشد؟
+6. آیا code با list خالی رفتار تعریف‌شده دارد؟
+7. چه چیزی را عمداً حل نکرده‌ای و چرا؟
+
+AI نباید فقط جواب بدهد؛ باید بتواند uncertainty و limitation را شفاف کند. اگر پاسخ با اطمینان بی‌دلیل می‌گوید «همهٔ IPها معتبرند»، از آن evidence بخواه.
+
+## چک‌لیست review کد
+
+- [ ] نام function، مسئولیت آن را نشان می‌دهد.
+- [ ] contract input و output قبل از implementation نوشته شده است.
+- [ ] validation پیش از normalization حساس انجام می‌شود.
+- [ ] data خراب silent حذف نمی‌شود.
+- [ ] report بین observed fact و inference فرق می‌گذارد.
+- [ ] test حالت valid، empty، missing، wrong type و unsupported value دارد.
+- [ ] code هیچ network/file/subprocess operation ندارد.
+- [ ] limitationها همراه نتیجه نوشته شده‌اند.
+
+## Rubric خودارزیابی
+
+| سطح | نشانه |
+|---|---|
+| Needs work | فقط code را اجرا می‌کنم و output را حدس می‌زنم. |
+| Developing | schema و چند test را می‌نویسم اما failure policy مبهم است. |
+| Ready | contract، test matrix و reasonهای invalid را توضیح می‌دهم. |
+| Strong | trade-offها، limitationها و تغییر لازم در contract را نیز توضیح می‌دهم. |
+
+## تکلیف Day 02
+
+یک فایل متنی کوتاه آماده کن که شامل این موارد باشد:
+
+1. نسخهٔ contract inventory امروز.
+2. پنج input نمونه و expected output آن‌ها.
+3. یک ambiguity واقعی که باید product owner تعیین کند.
+4. یک limitation که عمداً حل نشده است.
+5. یک prompt بازنویسی‌شده برای AI که فقط function validation را درخواست می‌کند.
+
+تکلیف را با code شروع نکن. ابتدا contract و expected behavior را بنویس؛ سپس اگر AI code تولید کرد، آن را در مقابل نوشتهٔ خودت review کن.
+
+## مرزهای قرارداد: پرسش‌های پیشرفته
+
+Contract وقتی مفید است که مرزهایش روشن باشند. برای هر تصمیم زیر پاسخ «پذیرفته»، «رد» یا «نیازمند تصمیم محصول» بده و دلیل بنویس.
+
+| Input | تصمیم اولیه | دلیل لازم |
+|---|---|---|
+| `{"name": "r1", "status": "online"}` | رد | role و management_ip در contract امروز required هستند. |
+| `{"name": " r1 ", ...}` | پذیرش با normalize | فضای ابتدا/انتها معنی نام را تغییر نمی‌دهد. |
+| `{"name": "", ...}` | رد | نام خالی قابل گزارش نیست. |
+| `{"name": 12, ...}` | رد | شناسهٔ device در این contract text است. |
+| `{"status": "maintenance"}` | نیازمند تصمیم محصول | value جدید بدون policy نباید حدس زده شود. |
+| `{"status": "OFFLINE"}` | پذیرش با normalize | case در contract آموزشی بی‌معناست. |
+
+این جدول یک ابزار ساده برای جلوگیری از ruleهای پنهان است. هر row باید test شود؛ جدول بدون test فقط documentation آرزویی است.
+
+## Mutation را بررسی کن
+
+Function validation نباید input خام را تغییر دهد، مگر contract صریحاً چنین اجازه‌ای داده باشد. این test را اجرا و نتیجه را تفسیر کن:
+
+```python
+original = {
+    "name": " R1 ",
+    "role": "Router",
+    "status": " OFFLINE ",
+    "management_ip": "192.0.2.1",
+}
+
+normalized, reason = normalize_device(original)
+
+assert original["status"] == " OFFLINE "
+assert normalized["status"] == "offline"
+```
+
+دلیل این design: raw evidence را نگه می‌داریم و نسخهٔ قابل تحلیل را جدا می‌سازیم. اگر raw data را درجا تغییر دهیم، بعداً نمی‌توانیم بفهمیم source چه چیزی فرستاده بود.
+
+## نام‌گذاری به‌عنوان documentation
+
+این نام‌ها را مقایسه کن:
+
+```python
+def f(x):
+    pass
+
+def normalize_device(raw_device):
+    pass
+```
+
+نام دوم context و مسئولیت را منتقل می‌کند. با این حال نام خوب جای contract، test یا docstring را نمی‌گیرد. AI اغلب نام‌های plausible می‌سازد؛ در review از خودت بپرس: «این نام چه تضمینی می‌دهد و چه چیزی را پنهان می‌کند؟»
+
+## تصمیم‌های اشتباه اما رایج
+
+### «هر مقدار truthy یعنی online است»
+
+نادرست است. `"offline"`، `"unknown"` و `"maintenance"` هم string غیرخالی و truthy هستند.
+
+### «هر record ناقص را حذف کن تا report تمیز باشد»
+
+نادرست است. report تمیز اما ناقص، ممکن است تصمیم خطرناک بسازد. invalid count بخشی از کیفیت گزارش است.
+
+### «یک try/except بزرگ دور همه‌چیز بگذار»
+
+نادرست است. این کار symptom را پنهان و diagnosis را سخت می‌کند. validation روشن و exception مشخص را ترجیح بده.
+
+### «AI خودش بهترین schema را می‌داند»
+
+نادرست است. schema به نیاز business، منبع داده و policy تیم وابسته است.
+
+## سناریوی incident کوچک
+
+گزارش صبحگاهی می‌گوید zero offline، اما بعداً معلوم می‌شود source system statusها را با `"DOWN"` فرستاده است. Version قدیمی validator همه را invalid ثبت کرده، ولی dashboard فقط offline count را نشان داده و invalid count را پنهان کرده است.
+
+### تحلیل incident
+
+1. bug اصلی کجاست؟ الزاماً validator نیست؛ dashboard evidence را ناقص نمایش داده است.
+2. چه metricی باید کنار offline count باشد؟ total received، valid و invalid.
+3. آیا باید `DOWN` را فوری offline کنیم؟ فقط پس از تصمیم contract و test migration.
+4. چه testی مانع تکرار می‌شود؟ input با status=`DOWN` و assertion روی invalid count.
+5. چه چیزی را به owner داده گزارش می‌دهیم؟ تغییر observed value و اثر آن بر گزارش.
+
+## acceptance criteria نهایی Day 02
+
+- [ ] schema required و optional fieldها نوشته شده است.
+- [ ] allowed statusها یک منبع واحد دارند.
+- [ ] input خام mutate نمی‌شود.
+- [ ] valid و invalid recordها جدا هستند.
+- [ ] invalid evidence شامل reason قابل پیگیری است.
+- [ ] report received، valid و invalid را هم‌زمان نشان می‌دهد.
+- [ ] پنج test پایه و یک test regression اجرا شده‌اند.
+- [ ] limitation اعتبار IP و duplicate policy صریح نوشته شده است.
+- [ ] AI prompt شامل constraints و failure policy است.
+- [ ] نتیجهٔ lab به معنای وضعیت واقعی production تعبیر نشده است.
+
+## آزمون و پاسخ تشریحی
+
+### ۱. چرا schema پیش از code نوشته می‌شود؟
+
+چون code بدون schema مجبور به حدس‌زدن است. Schema مشخص می‌کند چه evidenceای برای هر تصمیم کافی است.
+
+### ۲. فرق normalization و validation چیست؟
+
+Validation می‌پرسد آیا data پذیرفتنی است؛ normalization نمایش معتبر را یک‌دست می‌کند. `" OFFLINE "` پس از normalize به `"offline"` می‌رسد، اما `"sleeping"` باید رد شود.
+
+### ۳. چرا unknown با offline یکی نیست؟
+
+offline یک status گزارش‌شده است؛ unknown یعنی evidence کافی برای status نداریم. ترکیبشان گزارش را گمراه‌کننده می‌کند.
+
+### ۴. چرا raw input را تغییر نمی‌دهیم؟
+
+برای حفظ evidence و امکان diagnosis. نسخهٔ normalized یک output جدید است.
+
+### ۵. چرا invalid count باید در dashboard باشد؟
+
+چون zero offline بدون کیفیت input، می‌تواند یک نتیجهٔ کاذب باشد.
+
+### ۶. چرا test empty inventory مهم است؟
+
+چون برنامه نباید برای list خالی crash کند یا نتیجهٔ ساختگی بسازد.
+
+### ۷. چرا `bool` جای status نیست؟
+
+چون contract domain ما textهای مشخص دارد و boolean context یا تعریف متفاوتی دارد.
+
+### ۸. چرا AI باید limitation را بگوید؟
+
+چون code plausible ممکن است featureهای خارج از scope را حل‌نشده بگذارد.
+
+### ۹. چه چیزی status واقعی network را ثابت می‌کند؟
+
+این inventory reporter هیچ چیز را ثابت نمی‌کند؛ برای observed state به telemetry یا test شبکهٔ تعریف‌شده نیاز است.
+
+### ۱۰. خروجی حرفه‌ای این درس چیست؟
+
+یک validator و report testable، همراه با contract و limitation مکتوب.
+
+## منابع تکمیلی
+
+- [Official Python Tutorial — Data Structures](https://docs.python.org/3/tutorial/datastructures.html)
+- [Official Python Tutorial — Errors and Exceptions](https://docs.python.org/3/tutorial/errors.html)
+- [Python for Everybody](https://www.py4e.com/)
+- [Think Python](https://allendowney.github.io/ThinkPython/)
+- [CS50P](https://cs50.harvard.edu/python/)
+
+<p dir="ltr" style="text-align:center;font-weight:600;letter-spacing:0.08em;color:var(--nf-green)">END OF SESSION 02</p>
+
+## Practice bank: design before code
+
+برای هر تمرین، ابتدا contract را بنویس، سپس expected output، بعد code. پاسخ AI را فقط پس از نوشتن انتظار خودت ببین.
+
+### تمرین A: status report
+
+Input سه record معتبر است.
+
+Output باید count هر status باشد.
+
+Non-goal: هیچ اتصال network ایجاد نشود.
+
+Failure policy: status ناشناخته invalid report شود.
+
+### تمرین B: نام خالی
+
+Input یک record با `name="   "` است.
+
+Expected: invalid record.
+
+Reason: whitespace نام قابل شناسایی تولید نمی‌کند.
+
+### تمرین C: case normalization
+
+Input status برابر `"OnLiNe"` است.
+
+Expected: `online`.
+
+Question: آیا role هم باید normalize شود؟ قرارداد را صریح کن.
+
+### تمرین D: list خالی
+
+Input برابر `[]` است.
+
+Expected: report با total صفر، نه exception.
+
+### تمرین E: object اشتباه
+
+Input شامل integer است.
+
+Expected: invalid record با reason، نه crash.
+
+## نمونهٔ session آزمایشی
+
+```python
+def run_demo():
+    raw_devices = [
+        {
+            "name": "core-sw-01",
+            "role": "switch",
+            "status": "online",
+            "management_ip": "192.0.2.10",
+        },
+        {
+            "name": "branch-rtr-01",
+            "role": "router",
+            "status": " offline ",
+            "management_ip": "192.0.2.20",
+        },
+        {
+            "name": "incomplete-fw",
+            "role": "firewall",
+            "management_ip": "192.0.2.30",
+        },
+    ]
+
+    valid_devices, invalid_records = validate_inventory(raw_devices)
+    report = build_status_summary(valid_devices, invalid_records)
+
+    print("Received:", report["received_records"])
+    print("Valid:", report["valid_records"])
+    print("Offline:", report["offline_names"])
+    print("Invalid:", len(report["invalid_records"]))
+
+
+if __name__ == "__main__":
+    run_demo()
+```
+
+### خواندن نتیجه
+
+`Received` تعداد evidence خام است.
+
+`Valid` تعداد recordهایی است که contract را گذرانده‌اند.
+
+`Offline` نام deviceهایی است که status گزارش‌شدهٔ آن‌ها پس از normalization برابر offline است.
+
+`Invalid` تعداد itemهایی است که برای تحلیل سالم کافی نبودند.
+
+هیچ‌یک از این چهار line اثبات نمی‌کند که شبکهٔ واقعی سالم یا خراب است.
+
+## سؤال‌های code review برای هم‌تیمی
+
+1. آیا `run_demo` صرفاً orchestration می‌کند؟
+
+2. آیا functionهای analysis `print` دارند؟ اگر دارند، چرا جداکردن test سخت می‌شود؟
+
+3. آیا input نمونه واقعاً هر branch مهم را فعال می‌کند؟
+
+4. آیا nameها حساس هستند یا ساختگی؟
+
+5. آیا report قابل مصرف توسط UI دیگر است؟
+
+6. اگر status جدید بیاید، چه testی fail می‌شود؟
+
+7. آیا error reason برای machine و human جداست؟
+
+8. آیا contract version دارد؟ در پروژهٔ کوچک امروز نه؛ limitation را ثبت کن.
+
+## mini design review
+
+فرض کن product owner می‌خواهد `maintenance` اضافه شود.
+
+قدم اول: code را تغییر نده.
+
+قدم دوم: تعریف کن maintenance در count سلامت چه معنایی دارد.
+
+قدم سوم: contract را به‌روز کن.
+
+قدم چهارم: test موجود برای unsupported status را تغییر یا جدا کن.
+
+قدم پنجم: data sample جدید بساز.
+
+قدم ششم: report UI را review کن تا maintenance با offline اشتباه نمایش داده نشود.
+
+این sequence نشان می‌دهد type و dictionary فقط syntax نیستند؛ interface بین data، policy و تصمیم‌اند.
+
+## self-check final
+
+- [ ] می‌دانم چرا `"offline"` truthy است اما online نیست.
+
+- [ ] می‌توانم raw، normalized و analyzed data را جدا کنم.
+
+- [ ] می‌توانم یک invalid record را به‌جای حذف، evidenceدار report کنم.
+
+- [ ] می‌توانم testی برای input نامعتبر بنویسم.
+
+- [ ] می‌توانم limitation validator را به زبان ساده توضیح بدهم.
+
+- [ ] می‌دانم AI code بدون contract و test، قابل اعتماد نیست.
+
+## Reference answers for the practice bank
+
+### پاسخ تمرین A
+
+```python
+def count_statuses(devices):
+    counts = {"online": 0, "offline": 0, "unknown": 0}
+
+    for device in devices:
+        counts[device["status"]] += 1
+
+    return counts
+```
+
+این function فقط روی `devices`ی اجرا می‌شود که پیش‌تر validate شده‌اند. اگر این assumption را نادیده بگیری، یک status خارج از contract می‌تواند `KeyError` ایجاد کند. این limitation را در docstring یا caller روشن کن.
+
+### پاسخ تمرین B
+
+نام `"   "` بعد از `strip()` به string خالی تبدیل می‌شود. پس شرط زیر باید آن را رد کند:
+
+```python
+isinstance(name, str) and name.strip()
+```
+
+بخش دوم expression در Python فقط وقتی بررسی می‌شود که بخش اول True باشد؛ بنابراین `.strip()` روی integer صدا زده نمی‌شود.
+
+### پاسخ تمرین C
+
+```python
+normalized_status = status.strip().lower()
+```
+
+این rule باید فقط برای fieldهایی اعمال شود که contract آن‌ها case-insensitive است. شاید نام device یا password هرگز نباید lower شوند. Normalize کردن کورکورانه، خودش data loss است.
+
+### پاسخ تمرین D
+
+```python
+valid, invalid = validate_inventory([])
+report = build_status_summary(valid, invalid)
+
+assert report["received_records"] == 0
+assert report["valid_records"] == 0
+assert report["offline_names"] == []
+```
+
+### پاسخ تمرین E
+
+```python
+valid, invalid = validate_inventory([42])
+
+assert valid == []
+assert len(invalid) == 1
+assert invalid[0]["reason"] == "record is not a dictionary"
+```
+
+## Code reading drill
+
+بدون اجرا، نتیجهٔ هر snippet را پیش‌بینی کن.
+
+```python
+value = " OFFLINE "
+print(value.strip().lower())
+```
+
+پاسخ: `offline`. چرا؟ ابتدا space ابتدا/انتها حذف می‌شود، سپس حروف به lower-case می‌روند.
+
+```python
+value = None
+print(value.strip())
+```
+
+پاسخ: `AttributeError`. چرا؟ `None` method `strip` ندارد. validation type باید پیش از normalization باشد.
+
+```python
+status = "offline"
+print(bool(status))
+```
+
+پاسخ: `True`. این نتیجه دلیل online بودن device نیست؛ فقط نشان می‌دهد string خالی نیست.
+
+```python
+device = {"name": "r1"}
+print(device.get("status"))
+```
+
+پاسخ: `None`. برنامه crash نکرده، اما contract هنوز نقض شده است؛ `.get` evidence نقص را برای validation قابل مشاهده می‌کند.
+
+## Prompt comparison
+
+### Prompt ضعیف
+
+```text
+برای deviceها validation بنویس.
+```
+
+این prompt source، schema، side effect، output و failure policy را مبهم می‌گذارد.
+
+### Prompt قابل review
+
+```text
+Python 3 code پیشنهاد بده که فقط یک raw device record را validate و normalize کند.
+Schema: name, role, status, management_ip همگی text غیرخالی هستند.
+status پس از strip/lower فقط online, offline, unknown است.
+Output: (normalized_record, reason).
+بدون file/network access و بدون package خارجی.
+پنج test و سه limitation را پیش از code بنویس.
+```
+
+### پرسش review
+
+اگر AI `ipaddress` standard library را پیشنهاد داد، آیا خلاف constraint است؟ خیر؛ standard library است. اما آیا به scope امروز نیاز داریم؟ نه لزوماً. «ممکن است» با «باید» فرق دارد.
+
+## Glossary
+
+| English | تلفظ تقریبی | معنی در این درس |
+|---|---|---|
+| raw data | راو دیتا | داده پیش از اعتبارسنجی |
+| normalized | نرمالایزد | دادهٔ یک‌دست‌شده |
+| contract | کانترکت | توافق shape و rule داده |
+| schema | اسکیما | ساختار مورد انتظار record |
+| invariant | اینوَریَنت | چیزی که پس از مرحله باید همیشه برقرار باشد |
+| regression | رگرشن | بازگشت bug قدیمی |
+| side effect | ساید اِفکت | اثر بیرونی مثل تغییر فایل یا شبکه |
+
+## Final challenge
+
+یک record جدید با `status="MAINTENANCE"` بساز. بدون تغییر code، test فعلی باید invalid بودن آن را نشان دهد. سپس طرح تغییر contract را بنویس: allowed values، status counts، report text، testهای قبلی و dashboard چه چیزهایی باید تغییر کنند؟ این پاسخ باید design باشد، نه فقط یک line code.
+
+## Oral review: explain the design
+
+بدون نگاه کردن به code، پاسخ هر پرسش را با مثال inventory بده.
+
+1. ورودی این برنامه چیست؟
+
+2. چرا input خام پیش از analysis بررسی می‌شود؟
+
+3. فرق missing status و status unknown چیست؟
+
+4. normalization چه چیزی را حل می‌کند؟
+
+5. normalization چه چیزی را حل نمی‌کند؟
+
+6. چرا IP text معتبر بودن address را ثابت نمی‌کند؟
+
+7. چرا invalid record باید reason داشته باشد؟
+
+8. چرا `offline` با `False` یکی نیست؟
+
+9. چرا function باید output ساختاریافته return کند؟
+
+10. چرا `print` جای test نیست؟
+
+11. چرا test empty input لازم است؟
+
+12. چرا test wrong type لازم است؟
+
+13. چرا AI باید assumptionها را بگوید؟
+
+14. چه چیزی در این درس عمداً production-ready نیست؟
+
+15. قدم بعدی برای validator IP چیست؟
+
+## Handoff note
+
+اگر این code به تیم دیگری تحویل داده شد، این اطلاعات را نیز همراه آن بده:
+
+- نسخهٔ Python مورد استفاده.
+
+- schema و allowed valueهای فعلی.
+
+- نمونهٔ input و expected report.
+
+- command اجرای testها.
+
+- limitationهای شناخته‌شده.
+
+- owner تصمیم‌های policy، مثل meaning status maintenance.
+
+Code بدون این context، برای AI یا انسان بعدی قابل‌اعتماد نمی‌ماند.
+
+## Summary
+
+امروز یاد گرفتی که variable و type از دل مسئلهٔ واقعی معنا می‌گیرند. یک dictionary فقط ساختار syntax نیست؛ recordی است که اگر contract روشن نداشته باشد، گزارش آن قابل اعتماد نیست. یک list فقط مجموعه نیست؛ مرزی است که باید itemهایش را validate کنیم. و AI فقط زمانی کمک حرفه‌ای می‌کند که design، constraint و test را انسان مشخص کرده باشد.
+
+## Day 02 quick reference
+
+```text
+Raw input is not trusted.
+
+Validate type before calling methods.
+
+Normalize only after validation.
+
+Analyze only normalized, valid records.
+
+Report invalid evidence; do not hide it.
+
+Test normal, empty, malformed and unknown cases.
+
+Treat AI code as a draft that needs review.
+```
+
+## Exit ticket
+
+پاسخ کوتاه خودت را بنویس:
+
+«اگر inventory امروز zero offline نشان دهد ولی invalid count برابر 25 باشد، چرا نمی‌توانم بگویم شبکه سالم است؟»
+
+پاسخ خوب باید به کیفیت evidence، contract و محدودیت report اشاره کند.
+
+## Next session bridge
+
+در Day 3، همین data contract را برای خواندن traceback، ساختن test regression و debugging کد AI به کار می‌بریم. قبل از رفتن به روز بعد، مطمئن شو می‌توانی برای هر record بگویی: معتبر است، invalid است، یا policy جدید لازم دارد.
+
+## Completion checklist
+
+- [ ] contract را با fieldها و typeها نوشته‌ام.
+
+- [ ] domain valueهای status را جدا نوشته‌ام.
+
+- [ ] پنج input متفاوت را قبل از اجرا پیش‌بینی کرده‌ام.
+
+- [ ] یک record غیر-dictionary را test کرده‌ام.
+
+- [ ] یک key گمشده را test کرده‌ام.
+
+- [ ] whitespace و case را test کرده‌ام.
+
+- [ ] status خارج از contract را test کرده‌ام.
+
+- [ ] output raw و normalized را با هم مقایسه کرده‌ام.
+
+- [ ] invalid count را در report نگه داشته‌ام.
+
+- [ ] limitation IP validation را نوشته‌ام.
+
+- [ ] prompt AI را با constraint بازنویسی کرده‌ام.
+
+- [ ] هیچ code دارای side effect اجرا نکرده‌ام.
+
+- [ ] می‌توانم دلیل هر test را توضیح بدهم.
+
+## Final reflection
+
+یک line code فقط وقتی ارزش مهندسی دارد که بتوانی بگویی:
+
+- چه inputی را می‌پذیرد.
+
+- چه outputی می‌سازد.
+
+- چه failureی را report می‌کند.
+
+- چه testی رفتار آن را ثابت می‌کند.
+
+- چه چیزی هنوز خارج از scope است.
+
+این پنج پرسش را برای هر پیشنهاد AI نیز به کار ببر.
+
+## One-minute review
+
+Contract first.
+
+Validate second.
+
+Normalize third.
+
+Analyze fourth.
+
+Test every claim.
+
+Report uncertainty.
+
+Keep the human decision visible.
+
+Never confuse a clean report with complete evidence.
+
+Never confuse generated code with verified behavior.
+
+Never hide invalid input to make metrics look better.
+
+Evidence first.
+
+Policy explicit.
+
+Tests repeatable.
+
+## منابع این بخش
+
+- [Official Python Tutorial — Data Structures](https://docs.python.org/3/tutorial/datastructures.html)
+- [Think Python](https://allendowney.github.io/ThinkPython/)
+- [Python for Everybody](https://www.py4e.com/)
+
+---
+
 **مسیر:** پایتون برای مهندسان شبکه  
 **هفته:** 1، Python Foundations  
 **جلسه:** 2 از ۵
