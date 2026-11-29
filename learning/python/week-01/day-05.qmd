@@ -1,17 +1,16 @@
 ---
-title: "Input, Output and Type Conversion"
+title: "ورودی، خروجی و تبدیل نوع"
 subtitle: "Python for Network Engineers | Week 1 | Day 5"
 ---
 ::: {.persian}
-# Input, Output and Type Conversion
+# ورودی، خروجی و تبدیل نوع
 
 ::: {.nf-outcome}
 **پروژهٔ Day 5:** Inventory Health Reporter را به‌عنوان یک ابزار غیرمخرب طراحی، test و review کن. خروجی آن report است، نه تغییر شبکه.
 :::
+## پروژهٔ کوچک: Inventory Health Reporter
 
-## Mini project: Inventory Health Reporter
-
-### Acceptance criteria
+### معیارهای پذیرش
 
 | معیار | evidence |
 |---|---|
@@ -22,7 +21,7 @@ subtitle: "Python for Network Engineers | Week 1 | Day 5"
 | no side effect | network/file/device operation ندارد |
 | tests | normal, empty, invalid, offline |
 
-## Architecture
+## معماری
 
 ```text
 raw inventory
@@ -33,9 +32,9 @@ raw inventory
   → human review
 ```
 
-## Reference implementation: safe and complete
+## پیاده‌سازی مرجع: کامل و ایمن
 
-This version is intentionally small and has no external dependency. It is meant to be read, tested, and modified with fictional data only.
+این نسخه عمداً کوچک است و dependency خارجی ندارد. آن را فقط با data ساختگی بخوان، test کن و تغییر بده.
 
 ```python
 ALLOWED_STATUSES = {
@@ -149,24 +148,24 @@ def format_report(report):
     return "\n".join(lines)
 ```
 
-### Reading guide
+### راهنمای خواندن code
 
-- normalize_device copies the dictionary; the raw sample is not mutated.
-- validate_device returns evidence about validity and an explicit reason.
-- classify_device makes policy precedence visible: invalid, maintenance, offline, unknown, normal.
-- build_report aggregates data and does not print.
-- format_report presents an already-built report and does not reclassify anything.
+- normalize_device یک copy از dictionary می‌سازد؛ نمونهٔ raw تغییر نمی‌کند.
+- validate_device evidence اعتبار و reason صریح برمی‌گرداند.
+- classify_device اولویت policy را روشن می‌کند: invalid، maintenance، offline، unknown و normal.
+- build_report data را aggregate می‌کند و print انجام نمی‌دهد.
+- format_report فقط report آماده را نمایش می‌دهد و چیزی را دوباره classify نمی‌کند.
 
-### Invariants to test
+### invariantهایی که باید test شوند
 
-1. received_records equals the number of supplied items.
-2. valid_records plus the number of invalid records equals received_records.
-3. Every valid record appears in exactly one name list.
-4. Invalid records have an index and a reason.
-5. The formatter does not mutate the report.
+1. received_records برابر تعداد itemهای ورودی است.
+2. valid_records به‌اضافهٔ تعداد recordهای invalid برابر received_records است.
+3. هر record معتبر دقیقاً در یک name list دیده می‌شود.
+4. recordهای invalid یک index و reason دارند.
+5. formatter خود report را mutate نمی‌کند.
 
 
-## Main function
+## تابع main
 
 ```python
 def main():
@@ -184,7 +183,7 @@ if __name__ == "__main__":
     main()
 ```
 
-## Definition of done
+## تعریف پایان کار
 
 - [ ] contract مکتوب است.
 - [ ] input ساختگی و غیرحساس است.
@@ -193,7 +192,7 @@ if __name__ == "__main__":
 - [ ] report limitationها را پنهان نمی‌کند.
 - [ ] code هیچ تغییر production انجام نمی‌دهد.
 
-## Project tests
+## testهای پروژه
 
 ```python
 def test_empty_inventory():
@@ -213,7 +212,7 @@ def test_invalid_is_visible():
     assert len(report["invalid_records"]) == 1
 ```
 
-## README contract
+## قرارداد README
 
 هدف: گزارش کیفیت inventory نمونه.
 
@@ -225,7 +224,7 @@ Safety: بدون device access، credential، network call یا تغییر file.
 
 Limitations: statusها telemetry واقعی نیستند؛ IPv4 validation کامل نیست.
 
-## AI review prompt
+## prompt بازبینی AI
 
 ```text
 این mini project را review کن. ابتدا acceptance criteria را با code مقایسه کن.
@@ -233,589 +232,589 @@ Limitations: statusها telemetry واقعی نیستند؛ IPv4 validation کا
 هیچ action production یا dependency خارجی اضافه نکن.
 ```
 
-## Day 5 capstone: build a report you can defend
+## پروژهٔ جمع‌بندی روز پنجم: گزارشی که بتوانی از آن دفاع کنی
 
-Today turns the first week into one small, safe product. The success condition is not a large program. It is a narrow program whose inputs, decisions, tests, and limits another learner can explain.
+امروز هفتهٔ اول را به یک محصول کوچک و ایمن تبدیل می‌کنیم. موفقیت، بزرگ بودن program نیست؛ موفقیت program محدودی است که learner دیگر بتواند input، decision، test و limitation آن را توضیح دهد.
 
-### The project boundary
+### محدودهٔ پروژه
 
-Inventory Health Reporter reads fictional in-memory records and returns a structured report plus readable text. It has no credentials, no network requests, no file modification, no subprocesses, and no device commands.
+Inventory Health Reporter recordهای ساختگیِ درون حافظه را می‌خواند و report ساختاریافته به‌همراه text خوانا برمی‌گرداند. credential، network request، file modification، subprocess یا device command ندارد.
 
-### Outcome map
+### نقشهٔ خروجی
 
-| Stage | Artifact | Evidence of completion |
+| مرحله | artifact | evidence تکمیل |
 |---|---|---|
-| Understand | problem statement and contract | reviewer can state what is in and out of scope |
-| Design | functions and data flow | each function has one responsibility |
-| Generate with AI | bounded draft or review | learner reads and tests every line |
-| Explain | README and runbook | another learner can run the safe example |
-| Test | small assertions | normal, empty, invalid, and offline cases pass |
-| Debug | diary entry | one failure is reproduced and fixed |
+| Understand | problem statement و contract | بازبین محدوده را توضیح می‌دهد |
+| Design | functionها و data flow | هر function یک مسئولیت دارد |
+| Generate with AI | draft یا review محدود | learner هر line را می‌خواند و test می‌کند |
+| Explain | README و runbook | learner دیگر نمونهٔ ایمن را اجرا می‌کند |
+| Test | assertionهای کوچک | normal، empty، invalid و offline پاس می‌شوند |
+| Debug | diary entry | یک failure بازتولید و اصلاح می‌شود |
 
-## Problem statement
+## تعریف مسئله
 
-The reporter answers a narrow question: what did the supplied sample inventory say, and which records could not be trusted?
+reporter فقط پاسخ می‌دهد: inventory ساختگی چه گفته و کدام recordها قابل اعتماد نیستند؟
 
-Engineering limit: It does not discover devices, contact devices, change devices, or claim live network truth.
+حد مهندسی: این ابزار device کشف نمی‌کند، با device ارتباط نمی‌گیرد، چیزی را تغییر نمی‌دهد و ادعای telemetry زنده ندارد.
 
-Questions to answer before moving on:
+پیش از رفتن به مرحلهٔ بعد پاسخ بده:
 
-- What evidence enters this stage?
-- What artifact leaves this stage?
-- What could make this stage misleading?
-- Which test or review check detects that problem?
+- چه evidenceای وارد این مرحله می‌شود؟
+- چه artifactی از آن خارج می‌شود؟
+- چه چیزی می‌تواند این مرحله را گمراه‌کننده کند؟
+- کدام test یا check بازبینی آن مشکل را می‌گیرد؟
 
-## Acceptance criteria
+## معیار پذیرش
 
-A criterion is observable behavior, not a vague wish such as make it good.
+معیار پذیرش رفتار قابل مشاهده است، نه خواستهٔ مبهمی مثل خوبش کن.
 
-Engineering limit: Every criterion should map to at least one test or review check.
+حد مهندسی: هر معیار باید دست‌کم به یک test یا check بازبینی وصل شود.
 
-Questions to answer before moving on:
+پیش از رفتن به مرحلهٔ بعد پاسخ بده:
 
-- What evidence enters this stage?
-- What artifact leaves this stage?
-- What could make this stage misleading?
-- Which test or review check detects that problem?
+- چه evidenceای وارد این مرحله می‌شود؟
+- چه artifactی از آن خارج می‌شود؟
+- چه چیزی می‌تواند این مرحله را گمراه‌کننده کند؟
+- کدام test یا check بازبینی آن مشکل را می‌گیرد؟
 
-## Input contract
+## قرارداد ورودی
 
-Input is a list of device-shaped dictionaries from a fictional source.
+ورودی فهرستی از dictionaryهای شبیه device از یک منبع ساختگی است.
 
-Engineering limit: A real source would need provenance, freshness, access control, and change review.
+حد مهندسی: منبع واقعی به provenance، تازگی، access control و بازبینی تغییر نیاز دارد.
 
-Questions to answer before moving on:
+پیش از رفتن به مرحلهٔ بعد پاسخ بده:
 
-- What evidence enters this stage?
-- What artifact leaves this stage?
-- What could make this stage misleading?
-- Which test or review check detects that problem?
+- چه evidenceای وارد این مرحله می‌شود؟
+- چه artifactی از آن خارج می‌شود؟
+- چه چیزی می‌تواند این مرحله را گمراه‌کننده کند؟
+- کدام test یا check بازبینی آن مشکل را می‌گیرد؟
 
-## Normalization
+## نرمال‌سازی
 
-Normalization makes permitted cosmetic changes explicit, such as trimming a name.
+نرمال‌سازی تغییرهای ظاهری مجاز، مانند حذف فاصلهٔ دو سر نام، را صریح می‌کند.
 
-Engineering limit: It must never silently invent missing evidence.
+حد مهندسی: نباید برای evidence گم‌شده مقدار ساختگی بسازد.
 
-Questions to answer before moving on:
+پیش از رفتن به مرحلهٔ بعد پاسخ بده:
 
-- What evidence enters this stage?
-- What artifact leaves this stage?
-- What could make this stage misleading?
-- Which test or review check detects that problem?
+- چه evidenceای وارد این مرحله می‌شود؟
+- چه artifactی از آن خارج می‌شود؟
+- چه چیزی می‌تواند این مرحله را گمراه‌کننده کند؟
+- کدام test یا check بازبینی آن مشکل را می‌گیرد؟
 
-## Validation
+## اعتبارسنجی
 
-Validation decides whether a record is eligible for a status conclusion.
+اعتبارسنجی مشخص می‌کند یک record صلاحیت نتیجه‌گیری دربارهٔ status را دارد یا نه.
 
-Engineering limit: Invalid records remain visible with a reason.
+حد مهندسی: record نامعتبر همراه reason قابل‌مشاهده می‌ماند.
 
-Questions to answer before moving on:
+پیش از رفتن به مرحلهٔ بعد پاسخ بده:
 
-- What evidence enters this stage?
-- What artifact leaves this stage?
-- What could make this stage misleading?
-- Which test or review check detects that problem?
+- چه evidenceای وارد این مرحله می‌شود؟
+- چه artifactی از آن خارج می‌شود؟
+- چه چیزی می‌تواند این مرحله را گمراه‌کننده کند؟
+- کدام test یا check بازبینی آن مشکل را می‌گیرد؟
 
-## Classification
+## دسته‌بندی
 
-Classification assigns a safe report bucket using written policy.
+دسته‌بندی با policy مکتوب یک bucket امن انتخاب می‌کند.
 
-Engineering limit: The bucket is an interpretation, not a physical action.
+حد مهندسی: bucket یک تفسیر است، نه action فیزیکی.
 
-Questions to answer before moving on:
+پیش از رفتن به مرحلهٔ بعد پاسخ بده:
 
-- What evidence enters this stage?
-- What artifact leaves this stage?
-- What could make this stage misleading?
-- Which test or review check detects that problem?
+- چه evidenceای وارد این مرحله می‌شود؟
+- چه artifactی از آن خارج می‌شود؟
+- چه چیزی می‌تواند این مرحله را گمراه‌کننده کند؟
+- کدام test یا check بازبینی آن مشکل را می‌گیرد؟
 
-## Aggregation
+## تجمیع
 
-Aggregation counts and lists results so that a reviewer can see the shape of input.
+تجمیع count و list می‌سازد تا بازبین شکل کلی input را ببیند.
 
-Engineering limit: Counts should obey simple invariants.
+حد مهندسی: countها باید invariantهای ساده را رعایت کنند.
 
-Questions to answer before moving on:
+پیش از رفتن به مرحلهٔ بعد پاسخ بده:
 
-- What evidence enters this stage?
-- What artifact leaves this stage?
-- What could make this stage misleading?
-- Which test or review check detects that problem?
+- چه evidenceای وارد این مرحله می‌شود؟
+- چه artifactی از آن خارج می‌شود؟
+- چه چیزی می‌تواند این مرحله را گمراه‌کننده کند؟
+- کدام test یا check بازبینی آن مشکل را می‌گیرد؟
 
-## Formatting
+## قالب‌بندی
 
-Formatting turns a report dictionary into readable text without changing its meaning.
+قالب‌بندی dictionary گزارش را بدون تغییر معنا به text خوانا تبدیل می‌کند.
 
-Engineering limit: Presentation bugs must not modify the underlying facts.
+حد مهندسی: bug نمایشی نباید factهای report را عوض کند.
 
-Questions to answer before moving on:
+پیش از رفتن به مرحلهٔ بعد پاسخ بده:
 
-- What evidence enters this stage?
-- What artifact leaves this stage?
-- What could make this stage misleading?
-- Which test or review check detects that problem?
+- چه evidenceای وارد این مرحله می‌شود؟
+- چه artifactی از آن خارج می‌شود؟
+- چه چیزی می‌تواند این مرحله را گمراه‌کننده کند؟
+- کدام test یا check بازبینی آن مشکل را می‌گیرد؟
 
-## Tests
+## آزمون
 
-Tests preserve promised behavior across ordinary, malformed, empty, and boundary inputs.
+testها رفتار وعده‌داده‌شده را برای input معمولی، خراب، خالی و مرزی حفظ می‌کنند.
 
-Engineering limit: A passing test suite is evidence about the cases it covers, not all possible reality.
+حد مهندسی: testهای passing فقط دربارهٔ caseهای پوشش‌داده‌شده evidence هستند.
 
-Questions to answer before moving on:
+پیش از رفتن به مرحلهٔ بعد پاسخ بده:
 
-- What evidence enters this stage?
-- What artifact leaves this stage?
-- What could make this stage misleading?
-- Which test or review check detects that problem?
+- چه evidenceای وارد این مرحله می‌شود؟
+- چه artifactی از آن خارج می‌شود؟
+- چه چیزی می‌تواند این مرحله را گمراه‌کننده کند؟
+- کدام test یا check بازبینی آن مشکل را می‌گیرد؟
 
-## Runbook
+## راهنمای اجرا
 
-A runbook tells the human how to execute, inspect, and stop.
+runbook به انسان می‌گوید چگونه اجرا، بررسی و متوقف کند.
 
-Engineering limit: It should include limitations and an escalation path.
+حد مهندسی: باید limitationها و مسیر escalation را بگوید.
 
-Questions to answer before moving on:
+پیش از رفتن به مرحلهٔ بعد پاسخ بده:
 
-- What evidence enters this stage?
-- What artifact leaves this stage?
-- What could make this stage misleading?
-- Which test or review check detects that problem?
+- چه evidenceای وارد این مرحله می‌شود؟
+- چه artifactی از آن خارج می‌شود؟
+- چه چیزی می‌تواند این مرحله را گمراه‌کننده کند؟
+- کدام test یا check بازبینی آن مشکل را می‌گیرد؟
 
-## AI review
+## بازبینی AI
 
-AI can propose tests, explain code, and find ambiguity.
+AI می‌تواند test پیشنهاد دهد، code را توضیح دهد و ابهام را پیدا کند.
 
-Engineering limit: Human review owns the data contract and any production decision.
+حد مهندسی: مالک قرارداد داده و تصمیم production، بازبین انسانی است.
 
-Questions to answer before moving on:
+پیش از رفتن به مرحلهٔ بعد پاسخ بده:
 
-- What evidence enters this stage?
-- What artifact leaves this stage?
-- What could make this stage misleading?
-- Which test or review check detects that problem?
+- چه evidenceای وارد این مرحله می‌شود؟
+- چه artifactی از آن خارج می‌شود؟
+- چه چیزی می‌تواند این مرحله را گمراه‌کننده کند؟
+- کدام test یا check بازبینی آن مشکل را می‌گیرد؟
 
-## Definition of done
+## تعریف پایان
 
-Done means criteria, tests, documentation, and safety limits are present.
+پایان یعنی معیارها، testها، مستندات و حدهای ایمنی حاضرند.
 
-Engineering limit: Done does not mean ready to automate production changes.
+حد مهندسی: به معنی آماده بودن برای automation تغییرات production نیست.
 
-Questions to answer before moving on:
+پیش از رفتن به مرحلهٔ بعد پاسخ بده:
 
-- What evidence enters this stage?
-- What artifact leaves this stage?
-- What could make this stage misleading?
-- Which test or review check detects that problem?
+- چه evidenceای وارد این مرحله می‌شود؟
+- چه artifactی از آن خارج می‌شود؟
+- چه چیزی می‌تواند این مرحله را گمراه‌کننده کند؟
+- کدام test یا check بازبینی آن مشکل را می‌گیرد؟
 
-## Reference architecture
+## معماری مرجع
 
-The data flow remains intentionally small:
+جریان data عمداً کوچک است:
 
 raw records → normalize allowed text → validate contract → classify records → aggregate report → format for human review
 
-Each arrow represents a function boundary. A function should return data rather than print or change external state. Keeping this separation makes a failure easier to locate.
+هر پیکان یک function boundary است. function باید data برگرداند، نه اینکه print کند یا state بیرونی را تغییر دهد. این جداسازی پیدا کردن علت failure را آسان‌تر می‌کند.
 
-## Suggested function responsibilities
+## مسئولیت functionهای پیشنهادی
 
-| Function | Responsibility | Must not do |
+| Function | مسئولیت | نباید انجام دهد |
 |---|---|---|
-| normalize_device | make approved cosmetic changes | guess missing fields |
-| validate_device | return validity and reason | declare a device healthy |
-| classify_device | select a report bucket | contact a device |
-| build_report | aggregate counts and names | conceal invalid input |
-| format_report | present known report fields | alter decisions |
-| main | assemble fictional demo data | become business logic |
+| normalize_device | تغییر ظاهری مجاز | حدس زدن field گم‌شده |
+| validate_device | validity و reason را برگرداند | سالم دانستن device |
+| classify_device | انتخاب report bucket | ارتباط با device |
+| build_report | تجمیع count و nameها | پنهان کردن input نامعتبر |
+| format_report | نمایش fieldهای report | تغییر decisionها |
+| main | ساخت data نمونه | تبدیل شدن به business logic |
 
-## Build plan: one small step at a time
+## برنامهٔ ساخت: گام‌های کوچک
 
-1. Write three fictional records: online, offline, and invalid.
-2. Write the expected report in plain language before code.
-3. Define the smallest contract that distinguishes the records.
-4. Implement normalization only if the contract allows it.
-5. Validate one record at a time and return an explicit reason.
-6. Classify valid records; preserve unknown and suppressed states.
-7. Aggregate counts without changing source records.
-8. Write one assertion for every acceptance criterion.
-9. Deliberately create one failing test and record the symptom.
-10. Ask AI for missing cases, then evaluate each suggestion yourself.
-11. Add a short README with scope and limitations.
-12. Stop: do not connect the project to a real network in Week 1.
+1. سه record ساختگی بنویس: online، offline و invalid.
+2. پیش از code، report مورد انتظار را با زبان ساده بنویس.
+3. کوچک‌ترین contract تمایزدهندهٔ recordها را تعریف کن.
+4. فقط در صورت اجازهٔ contract نرمال‌سازی را پیاده کن.
+5. هر record را جدا validate و reason صریح برگردان.
+6. record معتبر را classify کن و unknown و suppressed را حفظ کن.
+7. countها را بدون تغییر source recordها aggregate کن.
+8. برای هر معیار پذیرش یک assertion بنویس.
+9. عمداً یک test را fail کن و symptom را ثبت کن.
+10. caseهای گم‌شده را از AI بپرس و هر پیشنهاد را خودت ارزیابی کن.
+11. README کوتاه شامل scope و limitationها بنویس.
+12. متوقف شو: در هفتهٔ اول به شبکهٔ واقعی وصل نشو.
 
-## Contract worksheet
+## کاربرگ contract
 
-| Field | Required? | Type | Allowed values or range | Example |
+| Field | ضروری؟ | type | مقدار/بازهٔ مجاز | مثال |
 |---|---:|---|---|---|
-| name | yes | string | non-empty after trim | branch-rtr-01 |
-| role | optional in this project | string | documented team vocabulary | router |
-| status | yes | string | online, offline, unknown | offline |
-| maintenance | optional | Boolean | True or False only | False |
-| management_ip | optional demo context | string | fictional documentation address only | 192.0.2.20 |
+| name | بله | string | پس از trim غیرخالی | branch-rtr-01 |
+| role | در این پروژه اختیاری | string | واژگان مستند تیم | router |
+| status | بله | string | online، offline، unknown | offline |
+| maintenance | اختیاری | Boolean | فقط True یا False | False |
+| management_ip | فقط context نمونه | string | documentation address ساختگی | 192.0.2.20 |
 
-A missing required field produces an invalid record and a reason. A value outside the allowed status vocabulary produces an unknown or invalid result according to the written policy; do not decide silently in code.
+نبود field ضروری یک record invalid با reason تولید می‌کند. مقدار خارج از واژگان status باید طبق policy مکتوب به unknown یا invalid تبدیل شود؛ هرگز در code بی‌صدا تصمیم نگیر.
 
-## Test catalogue
+## فهرست testها
 
-Use the following catalogue as a review aid. Each item is a test idea, not a promise about a live network.
+هر مورد زیر یک ایدهٔ test است، نه وعده‌ای دربارهٔ شبکهٔ زنده.
 
-### Test 01: empty inventory
+### آزمون 01: inventory خالی
 
-Expected observation: received count is zero and no healthy claim is made.
-Why it matters: empty is an observation gap, not proof of health.
+مشاهدهٔ مورد انتظار: count دریافتی صفر است و ادعای healthy بودن ساخته نمی‌شود.
+چرا مهم است: خالی بودن یک شکاف observation است نه اثبات سلامت.
 
-Test note: arrange only fictional data, call the smallest responsible function, then assert one clear fact. Keep the fixture small enough that a failed result is explainable.
+یادداشت test: فقط data ساختگی بچین، کوچک‌ترین function مسئول را call کن و یک fact روشن را assert کن. fixture را آن‌قدر کوچک نگه دار که failure قابل توضیح بماند.
 
-Review questions:
+پرسش‌های بازبینی:
 
-- Does this test prove behavior rather than an implementation detail?
-- Could an earlier validation step make the result different?
-- Would the test still make sense if formatting changed?
-- What limitation remains after it passes?
+- آیا این test behavior را ثابت می‌کند نه detail پیاده‌سازی را؟
+- آیا validation قبلی می‌تواند نتیجه را تغییر دهد؟
+- اگر formatting تغییر کند، test هنوز معنی دارد؟
+- پس از passing شدن، چه limitationی باقی می‌ماند؟
 
-### Test 02: one online record
+### آزمون 02: یک record online
 
-Expected observation: normal count is one.
-Why it matters: baseline happy path.
+مشاهدهٔ مورد انتظار: count normal برابر یک است.
+چرا مهم است: baseline مسیر معمول.
 
-Test note: arrange only fictional data, call the smallest responsible function, then assert one clear fact. Keep the fixture small enough that a failed result is explainable.
+یادداشت test: فقط data ساختگی بچین، کوچک‌ترین function مسئول را call کن و یک fact روشن را assert کن. fixture را آن‌قدر کوچک نگه دار که failure قابل توضیح بماند.
 
-Review questions:
+پرسش‌های بازبینی:
 
-- Does this test prove behavior rather than an implementation detail?
-- Could an earlier validation step make the result different?
-- Would the test still make sense if formatting changed?
-- What limitation remains after it passes?
+- آیا این test behavior را ثابت می‌کند نه detail پیاده‌سازی را؟
+- آیا validation قبلی می‌تواند نتیجه را تغییر دهد؟
+- اگر formatting تغییر کند، test هنوز معنی دارد؟
+- پس از passing شدن، چه limitationی باقی می‌ماند؟
 
-### Test 03: one offline record
+### آزمون 03: یک record offline
 
-Expected observation: attention list contains that name once.
-Why it matters: main operational report path.
+مشاهدهٔ مورد انتظار: نام دستگاه دقیقاً یک بار در attention list دیده می‌شود.
+چرا مهم است: مسیر اصلی report عملیاتی.
 
-Test note: arrange only fictional data, call the smallest responsible function, then assert one clear fact. Keep the fixture small enough that a failed result is explainable.
+یادداشت test: فقط data ساختگی بچین، کوچک‌ترین function مسئول را call کن و یک fact روشن را assert کن. fixture را آن‌قدر کوچک نگه دار که failure قابل توضیح بماند.
 
-Review questions:
+پرسش‌های بازبینی:
 
-- Does this test prove behavior rather than an implementation detail?
-- Could an earlier validation step make the result different?
-- Would the test still make sense if formatting changed?
-- What limitation remains after it passes?
+- آیا این test behavior را ثابت می‌کند نه detail پیاده‌سازی را؟
+- آیا validation قبلی می‌تواند نتیجه را تغییر دهد؟
+- اگر formatting تغییر کند، test هنوز معنی دارد؟
+- پس از passing شدن، چه limitationی باقی می‌ماند؟
 
-### Test 04: missing name
+### آزمون 04: نام گم‌شده
 
-Expected observation: invalid list contains a reason.
-Why it matters: identity is required for useful reporting.
+مشاهدهٔ مورد انتظار: invalid list یک reason دارد.
+چرا مهم است: برای report مفید، identity لازم است.
 
-Test note: arrange only fictional data, call the smallest responsible function, then assert one clear fact. Keep the fixture small enough that a failed result is explainable.
+یادداشت test: فقط data ساختگی بچین، کوچک‌ترین function مسئول را call کن و یک fact روشن را assert کن. fixture را آن‌قدر کوچک نگه دار که failure قابل توضیح بماند.
 
-Review questions:
+پرسش‌های بازبینی:
 
-- Does this test prove behavior rather than an implementation detail?
-- Could an earlier validation step make the result different?
-- Would the test still make sense if formatting changed?
-- What limitation remains after it passes?
+- آیا این test behavior را ثابت می‌کند نه detail پیاده‌سازی را؟
+- آیا validation قبلی می‌تواند نتیجه را تغییر دهد؟
+- اگر formatting تغییر کند، test هنوز معنی دارد؟
+- پس از passing شدن، چه limitationی باقی می‌ماند؟
 
-### Test 05: missing status
+### آزمون 05: status گم‌شده
 
-Expected observation: invalid list contains a reason.
-Why it matters: state cannot be inferred.
+مشاهدهٔ مورد انتظار: invalid list یک reason دارد.
+چرا مهم است: state قابل inference نیست.
 
-Test note: arrange only fictional data, call the smallest responsible function, then assert one clear fact. Keep the fixture small enough that a failed result is explainable.
+یادداشت test: فقط data ساختگی بچین، کوچک‌ترین function مسئول را call کن و یک fact روشن را assert کن. fixture را آن‌قدر کوچک نگه دار که failure قابل توضیح بماند.
 
-Review questions:
+پرسش‌های بازبینی:
 
-- Does this test prove behavior rather than an implementation detail?
-- Could an earlier validation step make the result different?
-- Would the test still make sense if formatting changed?
-- What limitation remains after it passes?
+- آیا این test behavior را ثابت می‌کند نه detail پیاده‌سازی را؟
+- آیا validation قبلی می‌تواند نتیجه را تغییر دهد؟
+- اگر formatting تغییر کند، test هنوز معنی دارد؟
+- پس از passing شدن، چه limitationی باقی می‌ماند؟
 
-### Test 06: unknown status
+### آزمون 06: status unknown
 
-Expected observation: unknown is visible rather than coerced to online.
-Why it matters: preserve uncertainty.
+مشاهدهٔ مورد انتظار: unknown دیده می‌شود و به online تبدیل نمی‌شود.
+چرا مهم است: uncertainty باید حفظ شود.
 
-Test note: arrange only fictional data, call the smallest responsible function, then assert one clear fact. Keep the fixture small enough that a failed result is explainable.
+یادداشت test: فقط data ساختگی بچین، کوچک‌ترین function مسئول را call کن و یک fact روشن را assert کن. fixture را آن‌قدر کوچک نگه دار که failure قابل توضیح بماند.
 
-Review questions:
+پرسش‌های بازبینی:
 
-- Does this test prove behavior rather than an implementation detail?
-- Could an earlier validation step make the result different?
-- Would the test still make sense if formatting changed?
-- What limitation remains after it passes?
+- آیا این test behavior را ثابت می‌کند نه detail پیاده‌سازی را؟
+- آیا validation قبلی می‌تواند نتیجه را تغییر دهد؟
+- اگر formatting تغییر کند، test هنوز معنی دارد؟
+- پس از passing شدن، چه limitationی باقی می‌ماند؟
 
-### Test 07: mixed case status
+### آزمون 07: status با حروف بزرگ
 
-Expected observation: normalization policy is exercised.
-Why it matters: source formatting varies.
+مشاهدهٔ مورد انتظار: policy نرمال‌سازی اجرا می‌شود.
+چرا مهم است: قالب‌بندی منبع ممکن است متفاوت باشد.
 
-Test note: arrange only fictional data, call the smallest responsible function, then assert one clear fact. Keep the fixture small enough that a failed result is explainable.
+یادداشت test: فقط data ساختگی بچین، کوچک‌ترین function مسئول را call کن و یک fact روشن را assert کن. fixture را آن‌قدر کوچک نگه دار که failure قابل توضیح بماند.
 
-Review questions:
+پرسش‌های بازبینی:
 
-- Does this test prove behavior rather than an implementation detail?
-- Could an earlier validation step make the result different?
-- Would the test still make sense if formatting changed?
-- What limitation remains after it passes?
+- آیا این test behavior را ثابت می‌کند نه detail پیاده‌سازی را؟
+- آیا validation قبلی می‌تواند نتیجه را تغییر دهد؟
+- اگر formatting تغییر کند، test هنوز معنی دارد؟
+- پس از passing شدن، چه limitationی باقی می‌ماند؟
 
-### Test 08: status as Boolean
+### آزمون 08: status Boolean
 
-Expected observation: invalid rather than numeric-like status.
-Why it matters: avoid type confusion.
+مشاهدهٔ مورد انتظار: record نامعتبر است نه status عددی‌مانند.
+چرا مهم است: از type confusion جلوگیری می‌شود.
 
-Test note: arrange only fictional data, call the smallest responsible function, then assert one clear fact. Keep the fixture small enough that a failed result is explainable.
+یادداشت test: فقط data ساختگی بچین، کوچک‌ترین function مسئول را call کن و یک fact روشن را assert کن. fixture را آن‌قدر کوچک نگه دار که failure قابل توضیح بماند.
 
-Review questions:
+پرسش‌های بازبینی:
 
-- Does this test prove behavior rather than an implementation detail?
-- Could an earlier validation step make the result different?
-- Would the test still make sense if formatting changed?
-- What limitation remains after it passes?
+- آیا این test behavior را ثابت می‌کند نه detail پیاده‌سازی را؟
+- آیا validation قبلی می‌تواند نتیجه را تغییر دهد؟
+- اگر formatting تغییر کند، test هنوز معنی دارد؟
+- پس از passing شدن، چه limitationی باقی می‌ماند؟
 
-### Test 09: status as number
+### آزمون 09: status عددی
 
-Expected observation: invalid rather than a truthy/falsy conclusion.
-Why it matters: avoid hidden coercion.
+مشاهدهٔ مورد انتظار: record نامعتبر است نه نتیجهٔ truthy/falsy.
+چرا مهم است: coercion پنهان خطرناک است.
 
-Test note: arrange only fictional data, call the smallest responsible function, then assert one clear fact. Keep the fixture small enough that a failed result is explainable.
+یادداشت test: فقط data ساختگی بچین، کوچک‌ترین function مسئول را call کن و یک fact روشن را assert کن. fixture را آن‌قدر کوچک نگه دار که failure قابل توضیح بماند.
 
-Review questions:
+پرسش‌های بازبینی:
 
-- Does this test prove behavior rather than an implementation detail?
-- Could an earlier validation step make the result different?
-- Would the test still make sense if formatting changed?
-- What limitation remains after it passes?
+- آیا این test behavior را ثابت می‌کند نه detail پیاده‌سازی را؟
+- آیا validation قبلی می‌تواند نتیجه را تغییر دهد؟
+- اگر formatting تغییر کند، test هنوز معنی دارد؟
+- پس از passing شدن، چه limitationی باقی می‌ماند؟
 
-### Test 10: record as string
+### آزمون 10: record از نوع string
 
-Expected observation: invalid without crash.
-Why it matters: external data shape can be wrong.
+مشاهدهٔ مورد انتظار: بدون crash نامعتبر report می‌شود.
+چرا مهم است: شکل data خارجی می‌تواند اشتباه باشد.
 
-Test note: arrange only fictional data, call the smallest responsible function, then assert one clear fact. Keep the fixture small enough that a failed result is explainable.
+یادداشت test: فقط data ساختگی بچین، کوچک‌ترین function مسئول را call کن و یک fact روشن را assert کن. fixture را آن‌قدر کوچک نگه دار که failure قابل توضیح بماند.
 
-Review questions:
+پرسش‌های بازبینی:
 
-- Does this test prove behavior rather than an implementation detail?
-- Could an earlier validation step make the result different?
-- Would the test still make sense if formatting changed?
-- What limitation remains after it passes?
+- آیا این test behavior را ثابت می‌کند نه detail پیاده‌سازی را؟
+- آیا validation قبلی می‌تواند نتیجه را تغییر دهد؟
+- اگر formatting تغییر کند، test هنوز معنی دارد؟
+- پس از passing شدن، چه limitationی باقی می‌ماند؟
 
-### Test 11: duplicate name
+### آزمون 11: نام تکراری
 
-Expected observation: policy is explicit and output auditable.
-Why it matters: identity collision is ambiguous.
+مشاهدهٔ مورد انتظار: policy واضح و output قابل audit است.
+چرا مهم است: برخورد هویت مبهم است.
 
-Test note: arrange only fictional data, call the smallest responsible function, then assert one clear fact. Keep the fixture small enough that a failed result is explainable.
+یادداشت test: فقط data ساختگی بچین، کوچک‌ترین function مسئول را call کن و یک fact روشن را assert کن. fixture را آن‌قدر کوچک نگه دار که failure قابل توضیح بماند.
 
-Review questions:
+پرسش‌های بازبینی:
 
-- Does this test prove behavior rather than an implementation detail?
-- Could an earlier validation step make the result different?
-- Would the test still make sense if formatting changed?
-- What limitation remains after it passes?
+- آیا این test behavior را ثابت می‌کند نه detail پیاده‌سازی را؟
+- آیا validation قبلی می‌تواند نتیجه را تغییر دهد؟
+- اگر formatting تغییر کند، test هنوز معنی دارد؟
+- پس از passing شدن، چه limitationی باقی می‌ماند؟
 
-### Test 12: maintenance offline
+### آزمون 12: offline در maintenance
 
-Expected observation: suppressed reason remains visible.
-Why it matters: exception must not hide evidence.
+مشاهدهٔ مورد انتظار: reason مربوط به suppressed باقی می‌ماند.
+چرا مهم است: exception نباید evidence را پنهان کند.
 
-Test note: arrange only fictional data, call the smallest responsible function, then assert one clear fact. Keep the fixture small enough that a failed result is explainable.
+یادداشت test: فقط data ساختگی بچین، کوچک‌ترین function مسئول را call کن و یک fact روشن را assert کن. fixture را آن‌قدر کوچک نگه دار که failure قابل توضیح بماند.
 
-Review questions:
+پرسش‌های بازبینی:
 
-- Does this test prove behavior rather than an implementation detail?
-- Could an earlier validation step make the result different?
-- Would the test still make sense if formatting changed?
-- What limitation remains after it passes?
+- آیا این test behavior را ثابت می‌کند نه detail پیاده‌سازی را؟
+- آیا validation قبلی می‌تواند نتیجه را تغییر دهد؟
+- اگر formatting تغییر کند، test هنوز معنی دارد؟
+- پس از passing شدن، چه limitationی باقی می‌ماند؟
 
-### Test 13: extra field
+### آزمون 13: field اضافی
 
-Expected observation: contract behavior is documented.
-Why it matters: forward compatibility.
+مشاهدهٔ مورد انتظار: رفتار contract برای آن مستند است.
+چرا مهم است: سازگاری رو به جلو.
 
-Test note: arrange only fictional data, call the smallest responsible function, then assert one clear fact. Keep the fixture small enough that a failed result is explainable.
+یادداشت test: فقط data ساختگی بچین، کوچک‌ترین function مسئول را call کن و یک fact روشن را assert کن. fixture را آن‌قدر کوچک نگه دار که failure قابل توضیح بماند.
 
-Review questions:
+پرسش‌های بازبینی:
 
-- Does this test prove behavior rather than an implementation detail?
-- Could an earlier validation step make the result different?
-- Would the test still make sense if formatting changed?
-- What limitation remains after it passes?
+- آیا این test behavior را ثابت می‌کند نه detail پیاده‌سازی را؟
+- آیا validation قبلی می‌تواند نتیجه را تغییر دهد؟
+- اگر formatting تغییر کند، test هنوز معنی دارد؟
+- پس از passing شدن، چه limitationی باقی می‌ماند؟
 
-### Test 14: empty string name
+### آزمون 14: نام رشتهٔ خالی
 
-Expected observation: invalid after trim.
-Why it matters: whitespace is not identity.
+مشاهدهٔ مورد انتظار: پس از trim نامعتبر است.
+چرا مهم است: فاصله هویت نیست.
 
-Test note: arrange only fictional data, call the smallest responsible function, then assert one clear fact. Keep the fixture small enough that a failed result is explainable.
+یادداشت test: فقط data ساختگی بچین، کوچک‌ترین function مسئول را call کن و یک fact روشن را assert کن. fixture را آن‌قدر کوچک نگه دار که failure قابل توضیح بماند.
 
-Review questions:
+پرسش‌های بازبینی:
 
-- Does this test prove behavior rather than an implementation detail?
-- Could an earlier validation step make the result different?
-- Would the test still make sense if formatting changed?
-- What limitation remains after it passes?
+- آیا این test behavior را ثابت می‌کند نه detail پیاده‌سازی را؟
+- آیا validation قبلی می‌تواند نتیجه را تغییر دهد؟
+- اگر formatting تغییر کند، test هنوز معنی دارد؟
+- پس از passing شدن، چه limitationی باقی می‌ماند؟
 
-### Test 15: negative count
+### آزمون 15: count منفی
 
-Expected observation: invariant violation becomes visible.
-Why it matters: counter bugs should not look normal.
+مشاهدهٔ مورد انتظار: نقض invariant دیده می‌شود.
+چرا مهم است: bug counter نباید عادی جلوه کند.
 
-Test note: arrange only fictional data, call the smallest responsible function, then assert one clear fact. Keep the fixture small enough that a failed result is explainable.
+یادداشت test: فقط data ساختگی بچین، کوچک‌ترین function مسئول را call کن و یک fact روشن را assert کن. fixture را آن‌قدر کوچک نگه دار که failure قابل توضیح بماند.
 
-Review questions:
+پرسش‌های بازبینی:
 
-- Does this test prove behavior rather than an implementation detail?
-- Could an earlier validation step make the result different?
-- Would the test still make sense if formatting changed?
-- What limitation remains after it passes?
+- آیا این test behavior را ثابت می‌کند نه detail پیاده‌سازی را؟
+- آیا validation قبلی می‌تواند نتیجه را تغییر دهد؟
+- اگر formatting تغییر کند، test هنوز معنی دارد؟
+- پس از passing شدن، چه limitationی باقی می‌ماند؟
 
-### Test 16: invalid exceeds received
+### آزمون 16: invalid بیشتر از received
 
-Expected observation: invariant violation becomes visible.
-Why it matters: aggregation must be coherent.
+مشاهدهٔ مورد انتظار: نقض invariant دیده می‌شود.
+چرا مهم است: aggregation باید سازگار باشد.
 
-Test note: arrange only fictional data, call the smallest responsible function, then assert one clear fact. Keep the fixture small enough that a failed result is explainable.
+یادداشت test: فقط data ساختگی بچین، کوچک‌ترین function مسئول را call کن و یک fact روشن را assert کن. fixture را آن‌قدر کوچک نگه دار که failure قابل توضیح بماند.
 
-Review questions:
+پرسش‌های بازبینی:
 
-- Does this test prove behavior rather than an implementation detail?
-- Could an earlier validation step make the result different?
-- Would the test still make sense if formatting changed?
-- What limitation remains after it passes?
+- آیا این test behavior را ثابت می‌کند نه detail پیاده‌سازی را؟
+- آیا validation قبلی می‌تواند نتیجه را تغییر دهد؟
+- اگر formatting تغییر کند، test هنوز معنی دارد؟
+- پس از passing شدن، چه limitationی باقی می‌ماند؟
 
-### Test 17: format report
+### آزمون 17: format report
 
-Expected observation: text includes counts and limitations.
-Why it matters: output is a product surface.
+مشاهدهٔ مورد انتظار: text شامل countها و limitationها است.
+چرا مهم است: output سطح محصول است.
 
-Test note: arrange only fictional data, call the smallest responsible function, then assert one clear fact. Keep the fixture small enough that a failed result is explainable.
+یادداشت test: فقط data ساختگی بچین، کوچک‌ترین function مسئول را call کن و یک fact روشن را assert کن. fixture را آن‌قدر کوچک نگه دار که failure قابل توضیح بماند.
 
-Review questions:
+پرسش‌های بازبینی:
 
-- Does this test prove behavior rather than an implementation detail?
-- Could an earlier validation step make the result different?
-- Would the test still make sense if formatting changed?
-- What limitation remains after it passes?
+- آیا این test behavior را ثابت می‌کند نه detail پیاده‌سازی را؟
+- آیا validation قبلی می‌تواند نتیجه را تغییر دهد؟
+- اگر formatting تغییر کند، test هنوز معنی دارد؟
+- پس از passing شدن، چه limitationی باقی می‌ماند؟
 
-### Test 18: test failure
+### آزمون 18: شکست test
 
-Expected observation: minimal fixture names the expected behavior.
-Why it matters: debugging must be repeatable.
+مشاهدهٔ مورد انتظار: fixture حداقلی behavior مورد انتظار را نام می‌برد.
+چرا مهم است: debugging باید قابل تکرار باشد.
 
-Test note: arrange only fictional data, call the smallest responsible function, then assert one clear fact. Keep the fixture small enough that a failed result is explainable.
+یادداشت test: فقط data ساختگی بچین، کوچک‌ترین function مسئول را call کن و یک fact روشن را assert کن. fixture را آن‌قدر کوچک نگه دار که failure قابل توضیح بماند.
 
-Review questions:
+پرسش‌های بازبینی:
 
-- Does this test prove behavior rather than an implementation detail?
-- Could an earlier validation step make the result different?
-- Would the test still make sense if formatting changed?
-- What limitation remains after it passes?
+- آیا این test behavior را ثابت می‌کند نه detail پیاده‌سازی را؟
+- آیا validation قبلی می‌تواند نتیجه را تغییر دهد؟
+- اگر formatting تغییر کند، test هنوز معنی دارد؟
+- پس از passing شدن، چه limitationی باقی می‌ماند؟
 
-### Test 19: AI suggestion
+### آزمون 19: پیشنهاد AI
 
-Expected observation: new test added before rule change.
-Why it matters: avoid blind acceptance.
+مشاهدهٔ مورد انتظار: پیش از تغییر rule یک test جدید اضافه می‌شود.
+چرا مهم است: پذیرش کور خطرناک است.
 
-Test note: arrange only fictional data, call the smallest responsible function, then assert one clear fact. Keep the fixture small enough that a failed result is explainable.
+یادداشت test: فقط data ساختگی بچین، کوچک‌ترین function مسئول را call کن و یک fact روشن را assert کن. fixture را آن‌قدر کوچک نگه دار که failure قابل توضیح بماند.
 
-Review questions:
+پرسش‌های بازبینی:
 
-- Does this test prove behavior rather than an implementation detail?
-- Could an earlier validation step make the result different?
-- Would the test still make sense if formatting changed?
-- What limitation remains after it passes?
+- آیا این test behavior را ثابت می‌کند نه detail پیاده‌سازی را؟
+- آیا validation قبلی می‌تواند نتیجه را تغییر دهد؟
+- اگر formatting تغییر کند، test هنوز معنی دارد؟
+- پس از passing شدن، چه limitationی باقی می‌ماند؟
 
-### Test 20: handoff
+### آزمون 20: تحویل به operator
 
-Expected observation: operator sees evidence and limitation.
-Why it matters: human remains responsible.
+مشاهدهٔ مورد انتظار: operator evidence و limitation را می‌بیند.
+چرا مهم است: مسئولیت انسانی باقی می‌ماند.
 
-Test note: arrange only fictional data, call the smallest responsible function, then assert one clear fact. Keep the fixture small enough that a failed result is explainable.
+یادداشت test: فقط data ساختگی بچین، کوچک‌ترین function مسئول را call کن و یک fact روشن را assert کن. fixture را آن‌قدر کوچک نگه دار که failure قابل توضیح بماند.
 
-Review questions:
+پرسش‌های بازبینی:
 
-- Does this test prove behavior rather than an implementation detail?
-- Could an earlier validation step make the result different?
-- Would the test still make sense if formatting changed?
-- What limitation remains after it passes?
+- آیا این test behavior را ثابت می‌کند نه detail پیاده‌سازی را؟
+- آیا validation قبلی می‌تواند نتیجه را تغییر دهد؟
+- اگر formatting تغییر کند، test هنوز معنی دارد؟
+- پس از passing شدن، چه limitationی باقی می‌ماند؟
 
-## Debugging drill
+## تمرین دیباگ
 
-Imagine this symptom: an offline record in maintenance appears in the attention list.
+فرض کن record offline در maintenance اشتباهاً در attention list دیده می‌شود.
 
-Do not begin by rewriting the whole project. Instead:
+کل پروژه را بازنویسی نکن. به‌ترتیب:
 
-1. Create one fictional record with offline status and maintenance set to True.
-2. Write the expected bucket, suppressed, in a failing assertion.
-3. Inspect the classification order: invalid, maintenance, offline, normal.
-4. Name each condition in plain language.
-5. Make the smallest policy-preserving change.
-6. Run the original tests plus the new regression test.
-7. Add the result and remaining uncertainty to the debug diary.
+1. یک record ساختگی با status offline و maintenance برابر True بساز.
+2. bucket مورد انتظار یعنی suppressed را در یک assertion شکست‌خورده بنویس.
+3. ترتیب classification را بررسی کن: invalid، maintenance، offline، normal.
+4. برای هر condition نامی ساده و قابل‌خواندن بگذار.
+5. کوچک‌ترین تغییر سازگار با policy را انجام بده.
+6. testهای قبلی و test بازگشت جدید را اجرا کن.
+7. نتیجه و uncertainty باقی‌مانده را در debug diary بنویس.
 
-A good fix changes the fewest ideas necessary and leaves a test behind.
+fix خوب کمترین تعداد idea را تغییر می‌دهد و یک test از خود به جا می‌گذارد.
 
-## AI collaboration protocol
+## پروتکل همکاری با AI
 
-Use an AI assistant as a reviewer and explainer, not as an unaccountable author.
+از AI به‌عنوان reviewer و explainer استفاده کن، نه author بدون پاسخ‌گویی.
 
-Prompt template:
+Prompt پیشنهادی:
 
-Please review this small Python inventory reporter. First restate the written input contract. Then list type, empty-input, boundary, and formatting tests that are missing. Do not add a network connection, credentials, third-party dependency, file write, or device action. For every recommendation, explain which acceptance criterion it supports.
+این Python inventory reporter کوچک را review کن. ابتدا input contract مکتوب را بازگو کن. سپس testهای type، empty input، boundary و formatting که گم شده‌اند فهرست کن. network connection، credential، third-party dependency، file write یا device action اضافه نکن. برای هر پیشنهاد توضیح بده کدام acceptance criterion را پشتیبانی می‌کند.
 
-After receiving a response:
+پس از دریافت پاسخ:
 
-- Mark each suggestion as accept, reject, or needs policy decision.
-- Convert accepted suggestions into a minimal test before changing implementation.
-- Read the generated code line by line and explain every condition.
-- Reject a suggestion whose assumptions are not supported by the contract.
-- Keep the final human-readable reason beside each classification.
+- هر پیشنهاد را accept، reject یا نیازمند policy decision علامت بزن.
+- پیشنهاد پذیرفته‌شده را پیش از تغییر implementation به test حداقلی تبدیل کن.
+- code تولیدشده را line-by-line بخوان و هر condition را توضیح بده.
+- پیشنهادی را که assumption آن در contract نیست رد کن.
+- reason خوانای نهایی را کنار هر classification نگه دار.
 
-## README template
+## الگوی README
 
-### Purpose
+### هدف
 
-Summarize fictional inventory quality and offline status for learning. The program reports observations; it does not operate infrastructure.
+کیفیت inventory ساختگی و status offline را برای یادگیری خلاصه کن. program observationها را report می‌کند و زیرساخت را operate نمی‌کند.
 
-### Safe input
+### input ایمن
 
-Pass only a Python list of fictional dictionaries. Do not paste production exports, credentials, private IP plans, or customer data into this lesson.
+فقط یک list از dictionaryهای ساختگی Python وارد کن. export production، credential، private IP plan یا customer data را در این درس paste نکن.
 
-### Output
+### output
 
-A report dictionary with received, valid, invalid, normal, attention, suppressed, and unknown information, followed by readable text.
+یک report dictionary شامل received، valid، invalid، normal، attention، suppressed و unknown، به‌همراه text خوانا.
 
-### Limitations
+### limitationها
 
-The sample status is not telemetry. IPv4 and timestamps are not fully validated in this Week 1 version. Empty input does not prove a healthy fleet. Any operational response requires human review.
+status نمونه telemetry نیست. IPv4 و timestamp در این نسخهٔ Week 1 به‌طور کامل validate نمی‌شوند. input خالی سلامت fleet را ثابت نمی‌کند. هر response عملیاتی به human review نیاز دارد.
 
-### How to verify
+### روش verify
 
-Run the test cases, inspect one formatted report, and compare every count against the supplied sample input.
+test caseها را اجرا کن، یک report format‌شده را ببین و هر count را با input نمونه مقایسه کن.
 
-## Quality gates before handoff
+## quality gate پیش از handoff
 
-- The project has a written scope and no hidden side effects.
-- The input contract distinguishes required from optional fields.
-- Invalid input remains visible with a reason.
-- Normal, offline, unknown, suppressed, empty, and malformed examples have tests or a stated policy.
-- Aggregate counts can be reconciled with the input list.
-- A reader can distinguish evidence from inference.
-- The README states what the program does not prove.
-- AI suggestions are traceable to a test or rejected with a reason.
-- No output is presented as a production alert without human validation.
+- پروژه scope مکتوب و side effect پنهان ندارد.
+- input contract fieldهای ضروری و اختیاری را جدا می‌کند.
+- input invalid با reason قابل مشاهده می‌ماند.
+- برای normal، offline، unknown، suppressed، empty و malformed test یا policy مکتوب وجود دارد.
+- countهای aggregate با list ورودی قابل تطبیق‌اند.
+- خواننده evidence را از inference جدا می‌کند.
+- README می‌گوید program چه چیزی را اثبات نمی‌کند.
+- پیشنهادهای AI به test قابل‌ردیابی‌اند یا با reason رد شده‌اند.
+- هیچ output بدون human validation به‌عنوان production alert ارائه نمی‌شود.
 
 ## آزمون مفهومی ۱۰سؤالی
 
-1. چرا capstone با دادهٔ ساختگی کار می‌کند؟
-پاسخ: برای تمرکز بر contract و test بدون افشای داده یا ایجاد side effect.
+1. چرا capstone با data ساختگی کار می‌کند؟
+پاسخ: برای تمرکز بر contract و test بدون افشای data یا ایجاد side effect.
 
-2. چرا formatting نباید تصمیم policy را تغییر دهد؟
-پاسخ: چون presentation و business rule مسئولیت‌های جدا هستند.
+2. چرا formatting نباید policy decision را تغییر دهد؟
+پاسخ: چون presentation و business rule مسئولیت‌های جدا دارند.
 
-3. فایدهٔ explicit invalid reason چیست؟
+3. فایدهٔ invalid reason صریح چیست؟
 پاسخ: خطای data quality را قابل پیگیری و اصلاح می‌کند.
 
-4. چرا empty inventory پیام healthy ندارد؟
+4. چرا inventory خالی پیام healthy ندارد؟
 پاسخ: چون observation وجود ندارد.
 
 5. چرا function کوچک برای debugging مفید است؟
@@ -824,17 +823,18 @@ Run the test cases, inspect one formatted report, and compare every count agains
 6. چرا test پیش از تغییر پیشنهادی AI نوشته می‌شود؟
 پاسخ: تا behavior مورد نظر روشن و regression قابل تشخیص باشد.
 
-7. چه تفاوتی بین report و action وجود دارد؟
+7. تفاوت report و action چیست؟
 پاسخ: report evidence را نشان می‌دهد؛ action در دنیای واقعی تغییر ایجاد می‌کند.
 
 8. چرا duplicate name policy می‌خواهد؟
-پاسخ: چون مشخص نیست کدام evidence باید authoritative باشد.
+پاسخ: چون معلوم نیست کدام evidence authoritative است.
 
-9. Definition of done چه چیزی را اضافه می‌کند؟
+9. Definition of done چه می‌افزاید؟
 پاسخ: معیار قابل مشاهده برای پایان کیفیت‌دار پروژه.
 
-10. مهم‌ترین limitation این پروژه چیست؟
-پاسخ: statusهای نمونه telemetry واقعی شبکه نیستند.
+10. مهم‌ترین limitation پروژه چیست؟
+پاسخ: status نمونه telemetry واقعی شبکه نیست.
+
 
 ## منابع این جلسه
 
@@ -844,9 +844,9 @@ Run the test cases, inspect one formatted report, and compare every count agains
 - [Think Python, third edition](https://allendowney.github.io/ThinkPython/)
 - [Automate the Boring Stuff with Python](https://automatetheboringstuff.com/)
 
-## پایان هفته: reflection
+## بازتاب پایان هفته
 
-در پنج تا هشت جمله توضیح بده چگونه یک piece of code از problem statement به contract، implementation، test، report و human decision می‌رسد. اگر نتوانستی یک مرحله را توضیح دهی، همان مرحله نقطهٔ مطالعهٔ بعدی توست.
+در پنج تا هشت جمله توضیح بده چگونه یک قطعه code از تعریف مسئله به contract، implementation، test، report و تصمیم انسانی می‌رسد. اگر نتوانستی یک مرحله را توضیح دهی، همان مرحله نقطهٔ مطالعهٔ بعدی توست.
 
 
 **مسیر:** پایتون برای مهندسان شبکه  
@@ -857,7 +857,7 @@ Run the test cases, inspect one formatted report, and compare every count agains
 
 در پایان این جلسه باید بتوانی:
 
-- مفهوم Input, Output and Type Conversion را با زبان خودت توضیح بدهی.
+- مفهوم ورودی، خروجی و تبدیل نوع را با زبان خودت توضیح بدهی.
 - اجزای اصلی و واژگان فنی مرتبط را تشخیص بدهی.
 - کاربرد این موضوع را در یک محیط واقعی مهندسی تحلیل کنی.
 - یک آزمایش کنترل‌شده اجرا و نتیجه آن را مستند کنی.
@@ -971,3 +971,5 @@ if __name__ == "__main__":
 
 منابع رسمی و مستندات ابزارها را در اولویت قرار بده. نسخه و تاریخ دسترسی را در گزارش ثبت کن. لینک‌های این جلسه باید پیش از انتشار نهایی توسط مدرس یا بازبین بررسی شوند.
 :::
+
+

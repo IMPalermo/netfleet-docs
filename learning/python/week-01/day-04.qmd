@@ -1,14 +1,13 @@
 ---
-title: "Numbers, Booleans and Operators"
+title: "اعداد، Booleanها و عملگرها"
 subtitle: "Python for Network Engineers | Week 1 | Day 4"
 ---
 ::: {.persian}
-# Numbers, Booleans and Operators
+# اعداد، Booleanها و عملگرها
 
 ::: {.nf-outcome}
 **تمرکز AI-first:** Boolean و operator فقط syntax نیستند؛ آن‌ها ruleهای تصمیم‌گیری automation هستند. امروز هر condition باید از data contract، expected behavior و test قابل‌ردیابی ساخته شود.
 :::
-
 ## مسئلهٔ واقعی: چه زمانی alert بسازیم؟
 
 Inventory reporter باید مشخص کند کدام deviceها نیازمند توجه انسانی‌اند. قانون سادهٔ امروز:
@@ -19,7 +18,7 @@ status reported as offline AND record is valid → include in attention report
 
 این rule به معنی restart خودکار نیست. Report یک پیشنهاد evidenceدار برای انسان است، نه action روی production.
 
-## Boolean as a decision result
+## Boolean به‌عنوان نتیجهٔ تصمیم
 
 ```python
 status = "offline"
@@ -30,7 +29,7 @@ print(is_offline)
 
 `status` دادهٔ source است. `is_offline` نتیجهٔ rule ماست. جدا نگه داشتنشان کمک می‌کند test بداند چه چیزی fact و چه چیزی inference است.
 
-## Operators and contracts
+## عملگرها و قراردادها
 
 | Operator | معنی | مثال inventory |
 |---|---|---|
@@ -41,7 +40,7 @@ print(is_offline)
 | `not` | negation | not is_valid |
 | `>` | comparison | invalid count بزرگ‌تر از صفر |
 
-## Truthiness trap
+## دام truthiness
 
 ```python
 if status:
@@ -50,7 +49,7 @@ if status:
 
 این code غلط است؛ هر text غیرخالی truthy است، از جمله `offline`. Domain value را صریح مقایسه کن.
 
-## Test-first rule
+## قانون test-first
 
 ```python
 def needs_attention(device):
@@ -63,7 +62,7 @@ assert needs_attention({"status": "online"}) is False
 
 در ادامهٔ Day 4، ruleهای ترکیبی، thresholdها، validation و test matrix به این function افزوده می‌شوند.
 
-## Rule table
+## جدول rule
 
 | valid | status | needs_attention |
 |---:|---|---:|
@@ -79,7 +78,7 @@ def needs_attention(device, is_valid):
 
 هر rule باید test داشته باشد. `and` فقط syntax نیست؛ priority policy را نشان می‌دهد: data نامعتبر نباید alert عملیاتی تولید کند.
 
-## Threshold example
+## نمونهٔ threshold
 
 ```python
 def is_invalid_rate_high(received, invalid):
@@ -90,7 +89,7 @@ def is_invalid_rate_high(received, invalid):
 
 پیش از استفاده از threshold بپرس: چرا ۱۰٪؟ چه کسی owner این policy است؟ آیا `>` یا `>=` درست است؟ Edge case received=0 چه رفتاری باید داشته باشد؟
 
-## Tests
+## آزمون‌ها
 
 ```python
 assert needs_attention({"status": "offline"}, True) is True
@@ -101,7 +100,7 @@ assert is_invalid_rate_high(10, 2) is True
 assert is_invalid_rate_high(0, 0) is False
 ```
 
-## AI review prompt
+## prompt بازبینی AI
 
 ```text
 این ruleها را review کن. Domain valueها و edge caseها را فهرست کن.
@@ -109,871 +108,865 @@ assert is_invalid_rate_high(0, 0) is False
 اگر threshold policy مبهم است، سؤال بپرس.
 ```
 
-## Decision engineering handbook
+## راهنمای مهندسی تصمیم
 
-Numbers and Booleans become reliable only after they are tied to evidence, a contract, and a test. The following cards are prompts for reviewing a rule before it becomes part of a report.
+عدد و Boolean فقط syntax نیستند. هر rule قابل‌اعتماد باید از شواهد، قرارداد داده و test ساخته شود. کارت‌های زیر برای مرور یک decision پیش از ورود آن به report هستند.
 
-### Evidence before condition
+### شواهد پیش از شرط
 
-status is source evidence; a Boolean is our interpretation of that evidence.
+status دادهٔ منبع است و Boolean تفسیر rule ما از آن داده است.
 
-Review question: Which system produced the status, and how fresh is it?
+پرسش بازبینی: کدام سامانه status را تولید کرده و تازگی آن چگونه سنجیده می‌شود؟
 
-Small practice:
+تمرین کوتاه:
 
-- Write one example value that should pass the rule.
-- Write one boundary value that must be discussed.
-- Write one malformed value that must be reported without crashing.
-- State whether this rule reports evidence or performs an action.
+- یک مقدار نمونه بنویس که باید rule را پاس کند.
+- یک مقدار مرزی بنویس که policy آن باید روشن باشد.
+- یک مقدار خراب بنویس که باید بدون crash گزارش شود.
+- مشخص کن این rule evidence را گزارش می‌کند یا action انجام می‌دهد.
 
-### Data contract
+### قرارداد داده
 
-A rule is only meaningful when field names, types, allowed values, and units are written down.
+نام fieldها، typeها، مقدارهای مجاز و واحدها باید پیش از rule نوشته شوند.
 
-Review question: What happens when a required field is absent?
+پرسش بازبینی: اگر field ضروری وجود نداشت، چه گزارشی می‌دهیم؟
 
-Small practice:
+تمرین کوتاه:
 
-- Write one example value that should pass the rule.
-- Write one boundary value that must be discussed.
-- Write one malformed value that must be reported without crashing.
-- State whether this rule reports evidence or performs an action.
+- یک مقدار نمونه بنویس که باید rule را پاس کند.
+- یک مقدار مرزی بنویس که policy آن باید روشن باشد.
+- یک مقدار خراب بنویس که باید بدون crash گزارش شود.
+- مشخص کن این rule evidence را گزارش می‌کند یا action انجام می‌دهد.
 
-### Explicit comparison
+### مقایسهٔ صریح
 
-Compare the domain value to the expected domain value instead of relying on truthiness.
+به‌جای truthiness، مقدار domain را صریحاً با مقدار مورد انتظار مقایسه کن.
 
-Review question: Would the text offline accidentally pass the condition?
+پرسش بازبینی: آیا متن offline ممکن است اشتباهاً شرط را true کند؟
 
-Small practice:
+تمرین کوتاه:
 
-- Write one example value that should pass the rule.
-- Write one boundary value that must be discussed.
-- Write one malformed value that must be reported without crashing.
-- State whether this rule reports evidence or performs an action.
+- یک مقدار نمونه بنویس که باید rule را پاس کند.
+- یک مقدار مرزی بنویس که policy آن باید روشن باشد.
+- یک مقدار خراب بنویس که باید بدون crash گزارش شود.
+- مشخص کن این rule evidence را گزارش می‌کند یا action انجام می‌دهد.
 
-### Normalization
+### نرمال‌سازی
 
-Trimming and lower-casing may be useful, but they are a chosen policy and must be testable.
+trim و lower کردن data یک policy آگاهانه و قابل‌آزمون است.
 
-Review question: Is the source allowed to send mixed case?
+پرسش بازبینی: آیا منبع اجازه دارد status را با حروف بزرگ بفرستد؟
 
-Small practice:
+تمرین کوتاه:
 
-- Write one example value that should pass the rule.
-- Write one boundary value that must be discussed.
-- Write one malformed value that must be reported without crashing.
-- State whether this rule reports evidence or performs an action.
+- یک مقدار نمونه بنویس که باید rule را پاس کند.
+- یک مقدار مرزی بنویس که policy آن باید روشن باشد.
+- یک مقدار خراب بنویس که باید بدون crash گزارش شود.
+- مشخص کن این rule evidence را گزارش می‌کند یا action انجام می‌دهد.
 
-### Validation precedence
+### اولویت اعتبارسنجی
 
-Invalid data should be reported as invalid before it can create an operational conclusion.
+دادهٔ نامعتبر پیش از هر نتیجه‌گیری عملیاتی باید نامعتبر گزارش شود.
 
-Review question: Could a broken record create a false alert?
+پرسش بازبینی: آیا یک record خراب می‌تواند false alert بسازد؟
 
-Small practice:
+تمرین کوتاه:
 
-- Write one example value that should pass the rule.
-- Write one boundary value that must be discussed.
-- Write one malformed value that must be reported without crashing.
-- State whether this rule reports evidence or performs an action.
+- یک مقدار نمونه بنویس که باید rule را پاس کند.
+- یک مقدار مرزی بنویس که policy آن باید روشن باشد.
+- یک مقدار خراب بنویس که باید بدون crash گزارش شود.
+- مشخص کن این rule evidence را گزارش می‌کند یا action انجام می‌دهد.
 
-### Boundary
+### مرز rule
 
-The exact threshold point must be named and tested separately from values above and below it.
+نقطهٔ دقیق threshold را جدا از مقدارهای پایین‌تر و بالاتر test کن.
 
-Review question: Does 10 percent belong on the alert side?
+پرسش بازبینی: آیا دقیقاً ۱۰ درصد باید در سمت alert باشد؟
 
-Small practice:
+تمرین کوتاه:
 
-- Write one example value that should pass the rule.
-- Write one boundary value that must be discussed.
-- Write one malformed value that must be reported without crashing.
-- State whether this rule reports evidence or performs an action.
+- یک مقدار نمونه بنویس که باید rule را پاس کند.
+- یک مقدار مرزی بنویس که policy آن باید روشن باشد.
+- یک مقدار خراب بنویس که باید بدون crash گزارش شود.
+- مشخص کن این rule evidence را گزارش می‌کند یا action انجام می‌دهد.
 
-### Unit
+### واحد اندازه‌گیری
 
-A number without a unit is ambiguous: 5 can mean milliseconds, seconds, percent, or count.
+عدد بدون unit مبهم است؛ ۵ می‌تواند درصد، میلی‌ثانیه یا count باشد.
 
-Review question: Where is the unit documented?
+پرسش بازبینی: unit در کجا ثبت و review می‌شود؟
 
-Small practice:
+تمرین کوتاه:
 
-- Write one example value that should pass the rule.
-- Write one boundary value that must be discussed.
-- Write one malformed value that must be reported without crashing.
-- State whether this rule reports evidence or performs an action.
+- یک مقدار نمونه بنویس که باید rule را پاس کند.
+- یک مقدار مرزی بنویس که policy آن باید روشن باشد.
+- یک مقدار خراب بنویس که باید بدون crash گزارش شود.
+- مشخص کن این rule evidence را گزارش می‌کند یا action انجام می‌دهد.
 
-### Boolean versus integer
+### Boolean در برابر عدد
 
-Python treats Boolean values as integer-like, so strict numeric validation may need to reject them.
+در Python مقدارهای Boolean شبیه int رفتار می‌کنند؛ برای count باید با دقت رد شوند.
 
-Review question: Would True be accepted as a count?
+پرسش بازبینی: آیا True باید به‌عنوان تعداد پذیرفته شود؟
 
-Small practice:
+تمرین کوتاه:
 
-- Write one example value that should pass the rule.
-- Write one boundary value that must be discussed.
-- Write one malformed value that must be reported without crashing.
-- State whether this rule reports evidence or performs an action.
+- یک مقدار نمونه بنویس که باید rule را پاس کند.
+- یک مقدار مرزی بنویس که policy آن باید روشن باشد.
+- یک مقدار خراب بنویس که باید بدون crash گزارش شود.
+- مشخص کن این rule evidence را گزارش می‌کند یا action انجام می‌دهد.
 
-### Compound policy
+### policy مرکب
 
-And, or, and not encode priority and exceptions, not merely syntax.
+and، or و not علاوه بر syntax، اولویت و استثناهای policy را نشان می‌دهند.
 
-Review question: Which condition wins when two facts conflict?
+پرسش بازبینی: وقتی دو fact با هم تعارض دارند، کدام شرط مقدم است؟
 
-Small practice:
+تمرین کوتاه:
 
-- Write one example value that should pass the rule.
-- Write one boundary value that must be discussed.
-- Write one malformed value that must be reported without crashing.
-- State whether this rule reports evidence or performs an action.
+- یک مقدار نمونه بنویس که باید rule را پاس کند.
+- یک مقدار مرزی بنویس که policy آن باید روشن باشد.
+- یک مقدار خراب بنویس که باید بدون crash گزارش شود.
+- مشخص کن این rule evidence را گزارش می‌کند یا action انجام می‌دهد.
 
-### Reason field
+### دلیل قابل‌خواندن
 
-A report needs a human-readable reason beside its Boolean decision.
+کنار هر decision یک reason قابل‌فهم برای انسان نگه دار.
 
-Review question: Can an operator explain why this record was excluded?
+پرسش بازبینی: آیا operator می‌تواند دلیل حذف یک record را توضیح دهد؟
 
-Small practice:
+تمرین کوتاه:
 
-- Write one example value that should pass the rule.
-- Write one boundary value that must be discussed.
-- Write one malformed value that must be reported without crashing.
-- State whether this rule reports evidence or performs an action.
+- یک مقدار نمونه بنویس که باید rule را پاس کند.
+- یک مقدار مرزی بنویس که policy آن باید روشن باشد.
+- یک مقدار خراب بنویس که باید بدون crash گزارش شود.
+- مشخص کن این rule evidence را گزارش می‌کند یا action انجام می‌دهد.
 
-### No side effect
+### بدون side effect
 
-This lesson evaluates sample records and creates reports only; it never changes a device.
+این جلسه فقط data نمونه را ارزیابی و report تولید می‌کند.
 
-Review question: What human approval would be needed before an action?
+پرسش بازبینی: پیش از action چه تأیید انسانی لازم است؟
 
-Small practice:
+تمرین کوتاه:
 
-- Write one example value that should pass the rule.
-- Write one boundary value that must be discussed.
-- Write one malformed value that must be reported without crashing.
-- State whether this rule reports evidence or performs an action.
+- یک مقدار نمونه بنویس که باید rule را پاس کند.
+- یک مقدار مرزی بنویس که policy آن باید روشن باشد.
+- یک مقدار خراب بنویس که باید بدون crash گزارش شود.
+- مشخص کن این rule evidence را گزارش می‌کند یا action انجام می‌دهد.
 
-### Regression test
+### آزمون بازگشت
 
-Every repaired bug deserves a small test so that it does not return later.
+هر bug اصلاح‌شده باید یک test کوچک دائمی داشته باشد.
 
-Review question: What was the smallest input that reproduced it?
+پرسش بازبینی: کوچک‌ترین input بازتولیدکنندهٔ bug چه بود؟
 
-Small practice:
+تمرین کوتاه:
 
-- Write one example value that should pass the rule.
-- Write one boundary value that must be discussed.
-- Write one malformed value that must be reported without crashing.
-- State whether this rule reports evidence or performs an action.
+- یک مقدار نمونه بنویس که باید rule را پاس کند.
+- یک مقدار مرزی بنویس که policy آن باید روشن باشد.
+- یک مقدار خراب بنویس که باید بدون crash گزارش شود.
+- مشخص کن این rule evidence را گزارش می‌کند یا action انجام می‌دهد.
 
-### Unknown state
+### وضعیت نامشخص
 
-Unknown is not online and not necessarily offline; preserve the uncertainty.
+unknown نه online است و نه لزوماً offline؛ uncertainty را حفظ کن.
 
-Review question: What evidence would reduce the uncertainty?
+پرسش بازبینی: چه evidenceای این uncertainty را کم می‌کند؟
 
-Small practice:
+تمرین کوتاه:
 
-- Write one example value that should pass the rule.
-- Write one boundary value that must be discussed.
-- Write one malformed value that must be reported without crashing.
-- State whether this rule reports evidence or performs an action.
+- یک مقدار نمونه بنویس که باید rule را پاس کند.
+- یک مقدار مرزی بنویس که policy آن باید روشن باشد.
+- یک مقدار خراب بنویس که باید بدون crash گزارش شود.
+- مشخص کن این rule evidence را گزارش می‌کند یا action انجام می‌دهد.
 
-### Empty input
+### ورودی خالی
 
-An empty inventory means no observations, not proof of a healthy fleet.
+inventory خالی یعنی observation نداریم، نه اینکه همه‌چیز سالم است.
 
-Review question: Should the report include a collection warning?
+پرسش بازبینی: آیا report باید warning جمع‌آوری داده داشته باشد؟
 
-Small practice:
+تمرین کوتاه:
 
-- Write one example value that should pass the rule.
-- Write one boundary value that must be discussed.
-- Write one malformed value that must be reported without crashing.
-- State whether this rule reports evidence or performs an action.
+- یک مقدار نمونه بنویس که باید rule را پاس کند.
+- یک مقدار مرزی بنویس که policy آن باید روشن باشد.
+- یک مقدار خراب بنویس که باید بدون crash گزارش شود.
+- مشخص کن این rule evidence را گزارش می‌کند یا action انجام می‌دهد.
 
-### Duplicate identity
+### هویت تکراری
 
-Two records with the same name require a stated deduplication policy.
+دو record با نام یکسان به policy مشخص برای deduplication نیاز دارند.
 
-Review question: Which record is authoritative?
+پرسش بازبینی: کدام record مرجع معتبر است؟
 
-Small practice:
+تمرین کوتاه:
 
-- Write one example value that should pass the rule.
-- Write one boundary value that must be discussed.
-- Write one malformed value that must be reported without crashing.
-- State whether this rule reports evidence or performs an action.
+- یک مقدار نمونه بنویس که باید rule را پاس کند.
+- یک مقدار مرزی بنویس که policy آن باید روشن باشد.
+- یک مقدار خراب بنویس که باید بدون crash گزارش شود.
+- مشخص کن این rule evidence را گزارش می‌کند یا action انجام می‌دهد.
 
-### Maintenance exception
+### استثنای maintenance
 
-Maintenance can suppress an alert but should leave a visible audit trail.
+maintenance ممکن است alert را suppress کند اما نباید evidence را پنهان کند.
 
-Review question: Who owns the maintenance schedule?
+پرسش بازبینی: owner پنجرهٔ maintenance چه کسی است؟
 
-Small practice:
+تمرین کوتاه:
 
-- Write one example value that should pass the rule.
-- Write one boundary value that must be discussed.
-- Write one malformed value that must be reported without crashing.
-- State whether this rule reports evidence or performs an action.
+- یک مقدار نمونه بنویس که باید rule را پاس کند.
+- یک مقدار مرزی بنویس که policy آن باید روشن باشد.
+- یک مقدار خراب بنویس که باید بدون crash گزارش شود.
+- مشخص کن این rule evidence را گزارش می‌کند یا action انجام می‌دهد.
 
-### Range check
+### بررسی range
 
-Measurements need plausible lower and upper limits before threshold evaluation.
+پیش از threshold، پایین‌ترین و بالاترین مقدار قابل‌قبول measurement را تعیین کن.
 
-Review question: Is negative latency physically meaningful here?
+پرسش بازبینی: آیا latency منفی از نظر فیزیکی معنی دارد؟
 
-Small practice:
+تمرین کوتاه:
 
-- Write one example value that should pass the rule.
-- Write one boundary value that must be discussed.
-- Write one malformed value that must be reported without crashing.
-- State whether this rule reports evidence or performs an action.
+- یک مقدار نمونه بنویس که باید rule را پاس کند.
+- یک مقدار مرزی بنویس که policy آن باید روشن باشد.
+- یک مقدار خراب بنویس که باید بدون crash گزارش شود.
+- مشخص کن این rule evidence را گزارش می‌کند یا action انجام می‌دهد.
 
-### Type check
+### بررسی type
 
-Validate type before indexing, stripping, or comparing an incoming value.
+پیش از index، strip یا compare کردن، type ورودی را validate کن.
 
-Review question: Could a list or None crash the function?
+پرسش بازبینی: آیا list یا None می‌تواند تابع را crash دهد؟
 
-Small practice:
+تمرین کوتاه:
 
-- Write one example value that should pass the rule.
-- Write one boundary value that must be discussed.
-- Write one malformed value that must be reported without crashing.
-- State whether this rule reports evidence or performs an action.
+- یک مقدار نمونه بنویس که باید rule را پاس کند.
+- یک مقدار مرزی بنویس که policy آن باید روشن باشد.
+- یک مقدار خراب بنویس که باید بدون crash گزارش شود.
+- مشخص کن این rule evidence را گزارش می‌کند یا action انجام می‌دهد.
 
-### Readable names
+### نام‌گذاری خوانا
 
-Named intermediate conditions make a decision reviewable.
+نام‌های میانی برای conditionها decision را قابل review می‌کنند.
 
-Review question: Can a teammate describe each named condition?
+پرسش بازبینی: آیا هم‌تیمی می‌تواند هر condition نام‌دار را شرح دهد؟
 
-Small practice:
+تمرین کوتاه:
 
-- Write one example value that should pass the rule.
-- Write one boundary value that must be discussed.
-- Write one malformed value that must be reported without crashing.
-- State whether this rule reports evidence or performs an action.
+- یک مقدار نمونه بنویس که باید rule را پاس کند.
+- یک مقدار مرزی بنویس که policy آن باید روشن باشد.
+- یک مقدار خراب بنویس که باید بدون crash گزارش شود.
+- مشخص کن این rule evidence را گزارش می‌کند یا action انجام می‌دهد.
 
-### Test matrix
+### ماتریس آزمون
 
-Normal, invalid, empty, and boundary cases together define expected behavior.
+normal، invalid، empty و boundary کنار هم رفتار مورد انتظار را تعریف می‌کنند.
 
-Review question: Which category of input is still missing?
+پرسش بازبینی: کدام دستهٔ input هنوز test ندارد؟
 
-Small practice:
+تمرین کوتاه:
 
-- Write one example value that should pass the rule.
-- Write one boundary value that must be discussed.
-- Write one malformed value that must be reported without crashing.
-- State whether this rule reports evidence or performs an action.
+- یک مقدار نمونه بنویس که باید rule را پاس کند.
+- یک مقدار مرزی بنویس که policy آن باید روشن باشد.
+- یک مقدار خراب بنویس که باید بدون crash گزارش شود.
+- مشخص کن این rule evidence را گزارش می‌کند یا action انجام می‌دهد.
 
-## Boundary-case casebook
+## دفترچهٔ سناریوهای مرزی
 
-For every case below, state the expected report bucket before changing code. This makes the result inspectable and keeps an AI suggestion from silently changing policy.
+پیش از تغییر code، برای هر case زیر bucket مورد انتظار را بنویس. این کار نتیجه را قابل review می‌کند و نمی‌گذارد پیشنهاد AI بی‌صدا policy را عوض کند.
 
-### Case 01: valid online device
+### سناریو 01: دستگاه معتبر و online
 
-Primary idea: Evidence before condition.
-Expected engineering treatment: status is source evidence; a Boolean is our interpretation of that evidence.
-Question for the reviewer: Which system produced the status, and how fresh is it?
+ایدهٔ اصلی: شواهد پیش از شرط.
+رفتار مهندسی مورد انتظار: status دادهٔ منبع است و Boolean تفسیر rule ما از آن داده است.
+پرسش بازبین: کدام سامانه status را تولید کرده و تازگی آن چگونه سنجیده می‌شود؟
 
-Write these four observations in your lab notebook:
+این چهار مورد را در دفتر آزمایش ثبت کن:
 
-- Input shape and the source of the value.
-- Expected bucket: normal, attention, suppressed, invalid, or unknown.
-- The smallest assertion that proves the expectation.
-- The limitation that remains after the assertion passes.
+- شکل input و منبع آن.
+- bucket مورد انتظار: normal، attention، suppressed، invalid یا unknown.
+- کوچک‌ترین assertion که expectation را ثابت می‌کند.
+- محدودیتی که پس از عبور test همچنان باقی می‌ماند.
 
-### Case 02: valid offline device
+### سناریو 02: دستگاه معتبر و offline
 
-Primary idea: Data contract.
-Expected engineering treatment: A rule is only meaningful when field names, types, allowed values, and units are written down.
-Question for the reviewer: What happens when a required field is absent?
+ایدهٔ اصلی: قرارداد داده.
+رفتار مهندسی مورد انتظار: نام fieldها، typeها، مقدارهای مجاز و واحدها باید پیش از rule نوشته شوند.
+پرسش بازبین: اگر field ضروری وجود نداشت، چه گزارشی می‌دهیم؟
 
-Write these four observations in your lab notebook:
+این چهار مورد را در دفتر آزمایش ثبت کن:
 
-- Input shape and the source of the value.
-- Expected bucket: normal, attention, suppressed, invalid, or unknown.
-- The smallest assertion that proves the expectation.
-- The limitation that remains after the assertion passes.
+- شکل input و منبع آن.
+- bucket مورد انتظار: normal، attention، suppressed، invalid یا unknown.
+- کوچک‌ترین assertion که expectation را ثابت می‌کند.
+- محدودیتی که پس از عبور test همچنان باقی می‌ماند.
 
-### Case 03: unknown status
+### سناریو 03: status نامشخص
 
-Primary idea: Explicit comparison.
-Expected engineering treatment: Compare the domain value to the expected domain value instead of relying on truthiness.
-Question for the reviewer: Would the text offline accidentally pass the condition?
+ایدهٔ اصلی: مقایسهٔ صریح.
+رفتار مهندسی مورد انتظار: به‌جای truthiness، مقدار domain را صریحاً با مقدار مورد انتظار مقایسه کن.
+پرسش بازبین: آیا متن offline ممکن است اشتباهاً شرط را true کند؟
 
-Write these four observations in your lab notebook:
+این چهار مورد را در دفتر آزمایش ثبت کن:
 
-- Input shape and the source of the value.
-- Expected bucket: normal, attention, suppressed, invalid, or unknown.
-- The smallest assertion that proves the expectation.
-- The limitation that remains after the assertion passes.
+- شکل input و منبع آن.
+- bucket مورد انتظار: normal، attention، suppressed، invalid یا unknown.
+- کوچک‌ترین assertion که expectation را ثابت می‌کند.
+- محدودیتی که پس از عبور test همچنان باقی می‌ماند.
 
-### Case 04: missing name
+### سناریو 04: نام گم‌شده
 
-Primary idea: Normalization.
-Expected engineering treatment: Trimming and lower-casing may be useful, but they are a chosen policy and must be testable.
-Question for the reviewer: Is the source allowed to send mixed case?
+ایدهٔ اصلی: نرمال‌سازی.
+رفتار مهندسی مورد انتظار: trim و lower کردن data یک policy آگاهانه و قابل‌آزمون است.
+پرسش بازبین: آیا منبع اجازه دارد status را با حروف بزرگ بفرستد؟
 
-Write these four observations in your lab notebook:
+این چهار مورد را در دفتر آزمایش ثبت کن:
 
-- Input shape and the source of the value.
-- Expected bucket: normal, attention, suppressed, invalid, or unknown.
-- The smallest assertion that proves the expectation.
-- The limitation that remains after the assertion passes.
+- شکل input و منبع آن.
+- bucket مورد انتظار: normal، attention، suppressed، invalid یا unknown.
+- کوچک‌ترین assertion که expectation را ثابت می‌کند.
+- محدودیتی که پس از عبور test همچنان باقی می‌ماند.
 
-### Case 05: missing status
+### سناریو 05: status گم‌شده
 
-Primary idea: Validation precedence.
-Expected engineering treatment: Invalid data should be reported as invalid before it can create an operational conclusion.
-Question for the reviewer: Could a broken record create a false alert?
+ایدهٔ اصلی: اولویت اعتبارسنجی.
+رفتار مهندسی مورد انتظار: دادهٔ نامعتبر پیش از هر نتیجه‌گیری عملیاتی باید نامعتبر گزارش شود.
+پرسش بازبین: آیا یک record خراب می‌تواند false alert بسازد؟
 
-Write these four observations in your lab notebook:
+این چهار مورد را در دفتر آزمایش ثبت کن:
 
-- Input shape and the source of the value.
-- Expected bucket: normal, attention, suppressed, invalid, or unknown.
-- The smallest assertion that proves the expectation.
-- The limitation that remains after the assertion passes.
+- شکل input و منبع آن.
+- bucket مورد انتظار: normal، attention، suppressed، invalid یا unknown.
+- کوچک‌ترین assertion که expectation را ثابت می‌کند.
+- محدودیتی که پس از عبور test همچنان باقی می‌ماند.
 
-### Case 06: status as number
+### سناریو 06: status عددی
 
-Primary idea: Boundary.
-Expected engineering treatment: The exact threshold point must be named and tested separately from values above and below it.
-Question for the reviewer: Does 10 percent belong on the alert side?
+ایدهٔ اصلی: مرز rule.
+رفتار مهندسی مورد انتظار: نقطهٔ دقیق threshold را جدا از مقدارهای پایین‌تر و بالاتر test کن.
+پرسش بازبین: آیا دقیقاً ۱۰ درصد باید در سمت alert باشد؟
 
-Write these four observations in your lab notebook:
+این چهار مورد را در دفتر آزمایش ثبت کن:
 
-- Input shape and the source of the value.
-- Expected bucket: normal, attention, suppressed, invalid, or unknown.
-- The smallest assertion that proves the expectation.
-- The limitation that remains after the assertion passes.
+- شکل input و منبع آن.
+- bucket مورد انتظار: normal، attention، suppressed، invalid یا unknown.
+- کوچک‌ترین assertion که expectation را ثابت می‌کند.
+- محدودیتی که پس از عبور test همچنان باقی می‌ماند.
 
-### Case 07: status as Boolean
+### سناریو 07: status از نوع Boolean
 
-Primary idea: Unit.
-Expected engineering treatment: A number without a unit is ambiguous: 5 can mean milliseconds, seconds, percent, or count.
-Question for the reviewer: Where is the unit documented?
+ایدهٔ اصلی: واحد اندازه‌گیری.
+رفتار مهندسی مورد انتظار: عدد بدون unit مبهم است؛ ۵ می‌تواند درصد، میلی‌ثانیه یا count باشد.
+پرسش بازبین: unit در کجا ثبت و review می‌شود؟
 
-Write these four observations in your lab notebook:
+این چهار مورد را در دفتر آزمایش ثبت کن:
 
-- Input shape and the source of the value.
-- Expected bucket: normal, attention, suppressed, invalid, or unknown.
-- The smallest assertion that proves the expectation.
-- The limitation that remains after the assertion passes.
+- شکل input و منبع آن.
+- bucket مورد انتظار: normal، attention، suppressed، invalid یا unknown.
+- کوچک‌ترین assertion که expectation را ثابت می‌کند.
+- محدودیتی که پس از عبور test همچنان باقی می‌ماند.
 
-### Case 08: empty inventory
+### سناریو 08: inventory خالی
 
-Primary idea: Boolean versus integer.
-Expected engineering treatment: Python treats Boolean values as integer-like, so strict numeric validation may need to reject them.
-Question for the reviewer: Would True be accepted as a count?
+ایدهٔ اصلی: Boolean در برابر عدد.
+رفتار مهندسی مورد انتظار: در Python مقدارهای Boolean شبیه int رفتار می‌کنند؛ برای count باید با دقت رد شوند.
+پرسش بازبین: آیا True باید به‌عنوان تعداد پذیرفته شود؟
 
-Write these four observations in your lab notebook:
+این چهار مورد را در دفتر آزمایش ثبت کن:
 
-- Input shape and the source of the value.
-- Expected bucket: normal, attention, suppressed, invalid, or unknown.
-- The smallest assertion that proves the expectation.
-- The limitation that remains after the assertion passes.
+- شکل input و منبع آن.
+- bucket مورد انتظار: normal، attention، suppressed، invalid یا unknown.
+- کوچک‌ترین assertion که expectation را ثابت می‌کند.
+- محدودیتی که پس از عبور test همچنان باقی می‌ماند.
 
-### Case 09: one invalid record
+### سناریو 09: یک record نامعتبر
 
-Primary idea: Compound policy.
-Expected engineering treatment: And, or, and not encode priority and exceptions, not merely syntax.
-Question for the reviewer: Which condition wins when two facts conflict?
+ایدهٔ اصلی: policy مرکب.
+رفتار مهندسی مورد انتظار: and، or و not علاوه بر syntax، اولویت و استثناهای policy را نشان می‌دهند.
+پرسش بازبین: وقتی دو fact با هم تعارض دارند، کدام شرط مقدم است؟
 
-Write these four observations in your lab notebook:
+این چهار مورد را در دفتر آزمایش ثبت کن:
 
-- Input shape and the source of the value.
-- Expected bucket: normal, attention, suppressed, invalid, or unknown.
-- The smallest assertion that proves the expectation.
-- The limitation that remains after the assertion passes.
+- شکل input و منبع آن.
+- bucket مورد انتظار: normal، attention، suppressed، invalid یا unknown.
+- کوچک‌ترین assertion که expectation را ثابت می‌کند.
+- محدودیتی که پس از عبور test همچنان باقی می‌ماند.
 
-### Case 10: two offline records
+### سناریو 10: دو دستگاه offline
 
-Primary idea: Reason field.
-Expected engineering treatment: A report needs a human-readable reason beside its Boolean decision.
-Question for the reviewer: Can an operator explain why this record was excluded?
+ایدهٔ اصلی: دلیل قابل‌خواندن.
+رفتار مهندسی مورد انتظار: کنار هر decision یک reason قابل‌فهم برای انسان نگه دار.
+پرسش بازبین: آیا operator می‌تواند دلیل حذف یک record را توضیح دهد؟
 
-Write these four observations in your lab notebook:
+این چهار مورد را در دفتر آزمایش ثبت کن:
 
-- Input shape and the source of the value.
-- Expected bucket: normal, attention, suppressed, invalid, or unknown.
-- The smallest assertion that proves the expectation.
-- The limitation that remains after the assertion passes.
+- شکل input و منبع آن.
+- bucket مورد انتظار: normal، attention، suppressed، invalid یا unknown.
+- کوچک‌ترین assertion که expectation را ثابت می‌کند.
+- محدودیتی که پس از عبور test همچنان باقی می‌ماند.
 
-### Case 11: mixed case status
+### سناریو 11: status با حروف بزرگ
 
-Primary idea: No side effect.
-Expected engineering treatment: This lesson evaluates sample records and creates reports only; it never changes a device.
-Question for the reviewer: What human approval would be needed before an action?
+ایدهٔ اصلی: بدون side effect.
+رفتار مهندسی مورد انتظار: این جلسه فقط data نمونه را ارزیابی و report تولید می‌کند.
+پرسش بازبین: پیش از action چه تأیید انسانی لازم است؟
 
-Write these four observations in your lab notebook:
+این چهار مورد را در دفتر آزمایش ثبت کن:
 
-- Input shape and the source of the value.
-- Expected bucket: normal, attention, suppressed, invalid, or unknown.
-- The smallest assertion that proves the expectation.
-- The limitation that remains after the assertion passes.
+- شکل input و منبع آن.
+- bucket مورد انتظار: normal، attention، suppressed، invalid یا unknown.
+- کوچک‌ترین assertion که expectation را ثابت می‌کند.
+- محدودیتی که پس از عبور test همچنان باقی می‌ماند.
 
-### Case 12: extra whitespace
+### سناریو 12: فاصلهٔ اضافی
 
-Primary idea: Regression test.
-Expected engineering treatment: Every repaired bug deserves a small test so that it does not return later.
-Question for the reviewer: What was the smallest input that reproduced it?
+ایدهٔ اصلی: آزمون بازگشت.
+رفتار مهندسی مورد انتظار: هر bug اصلاح‌شده باید یک test کوچک دائمی داشته باشد.
+پرسش بازبین: کوچک‌ترین input بازتولیدکنندهٔ bug چه بود؟
 
-Write these four observations in your lab notebook:
+این چهار مورد را در دفتر آزمایش ثبت کن:
 
-- Input shape and the source of the value.
-- Expected bucket: normal, attention, suppressed, invalid, or unknown.
-- The smallest assertion that proves the expectation.
-- The limitation that remains after the assertion passes.
+- شکل input و منبع آن.
+- bucket مورد انتظار: normal، attention، suppressed، invalid یا unknown.
+- کوچک‌ترین assertion که expectation را ثابت می‌کند.
+- محدودیتی که پس از عبور test همچنان باقی می‌ماند.
 
-### Case 13: duplicate device name
+### سناریو 13: نام دستگاه تکراری
 
-Primary idea: Unknown state.
-Expected engineering treatment: Unknown is not online and not necessarily offline; preserve the uncertainty.
-Question for the reviewer: What evidence would reduce the uncertainty?
+ایدهٔ اصلی: وضعیت نامشخص.
+رفتار مهندسی مورد انتظار: unknown نه online است و نه لزوماً offline؛ uncertainty را حفظ کن.
+پرسش بازبین: چه evidenceای این uncertainty را کم می‌کند؟
 
-Write these four observations in your lab notebook:
+این چهار مورد را در دفتر آزمایش ثبت کن:
 
-- Input shape and the source of the value.
-- Expected bucket: normal, attention, suppressed, invalid, or unknown.
-- The smallest assertion that proves the expectation.
-- The limitation that remains after the assertion passes.
+- شکل input و منبع آن.
+- bucket مورد انتظار: normal، attention، suppressed، invalid یا unknown.
+- کوچک‌ترین assertion که expectation را ثابت می‌کند.
+- محدودیتی که پس از عبور test همچنان باقی می‌ماند.
 
-### Case 14: maintenance window
+### سناریو 14: پنجرهٔ maintenance
 
-Primary idea: Empty input.
-Expected engineering treatment: An empty inventory means no observations, not proof of a healthy fleet.
-Question for the reviewer: Should the report include a collection warning?
+ایدهٔ اصلی: ورودی خالی.
+رفتار مهندسی مورد انتظار: inventory خالی یعنی observation نداریم، نه اینکه همه‌چیز سالم است.
+پرسش بازبین: آیا report باید warning جمع‌آوری داده داشته باشد؟
 
-Write these four observations in your lab notebook:
+این چهار مورد را در دفتر آزمایش ثبت کن:
 
-- Input shape and the source of the value.
-- Expected bucket: normal, attention, suppressed, invalid, or unknown.
-- The smallest assertion that proves the expectation.
-- The limitation that remains after the assertion passes.
+- شکل input و منبع آن.
+- bucket مورد انتظار: normal، attention، suppressed، invalid یا unknown.
+- کوچک‌ترین assertion که expectation را ثابت می‌کند.
+- محدودیتی که پس از عبور test همچنان باقی می‌ماند.
 
-### Case 15: critical role
+### سناریو 15: نقش حیاتی
 
-Primary idea: Duplicate identity.
-Expected engineering treatment: Two records with the same name require a stated deduplication policy.
-Question for the reviewer: Which record is authoritative?
+ایدهٔ اصلی: هویت تکراری.
+رفتار مهندسی مورد انتظار: دو record با نام یکسان به policy مشخص برای deduplication نیاز دارند.
+پرسش بازبین: کدام record مرجع معتبر است؟
 
-Write these four observations in your lab notebook:
+این چهار مورد را در دفتر آزمایش ثبت کن:
 
-- Input shape and the source of the value.
-- Expected bucket: normal, attention, suppressed, invalid, or unknown.
-- The smallest assertion that proves the expectation.
-- The limitation that remains after the assertion passes.
+- شکل input و منبع آن.
+- bucket مورد انتظار: normal، attention، suppressed، invalid یا unknown.
+- کوچک‌ترین assertion که expectation را ثابت می‌کند.
+- محدودیتی که پس از عبور test همچنان باقی می‌ماند.
 
-### Case 16: zero measurements
+### سناریو 16: اندازه‌گیری صفر
 
-Primary idea: Maintenance exception.
-Expected engineering treatment: Maintenance can suppress an alert but should leave a visible audit trail.
-Question for the reviewer: Who owns the maintenance schedule?
+ایدهٔ اصلی: استثنای maintenance.
+رفتار مهندسی مورد انتظار: maintenance ممکن است alert را suppress کند اما نباید evidence را پنهان کند.
+پرسش بازبین: owner پنجرهٔ maintenance چه کسی است؟
 
-Write these four observations in your lab notebook:
+این چهار مورد را در دفتر آزمایش ثبت کن:
 
-- Input shape and the source of the value.
-- Expected bucket: normal, attention, suppressed, invalid, or unknown.
-- The smallest assertion that proves the expectation.
-- The limitation that remains after the assertion passes.
+- شکل input و منبع آن.
+- bucket مورد انتظار: normal، attention، suppressed، invalid یا unknown.
+- کوچک‌ترین assertion که expectation را ثابت می‌کند.
+- محدودیتی که پس از عبور test همچنان باقی می‌ماند.
 
-### Case 17: threshold equality
+### سناریو 17: برابری با threshold
 
-Primary idea: Range check.
-Expected engineering treatment: Measurements need plausible lower and upper limits before threshold evaluation.
-Question for the reviewer: Is negative latency physically meaningful here?
+ایدهٔ اصلی: بررسی range.
+رفتار مهندسی مورد انتظار: پیش از threshold، پایین‌ترین و بالاترین مقدار قابل‌قبول measurement را تعیین کن.
+پرسش بازبین: آیا latency منفی از نظر فیزیکی معنی دارد؟
 
-Write these four observations in your lab notebook:
+این چهار مورد را در دفتر آزمایش ثبت کن:
 
-- Input shape and the source of the value.
-- Expected bucket: normal, attention, suppressed, invalid, or unknown.
-- The smallest assertion that proves the expectation.
-- The limitation that remains after the assertion passes.
+- شکل input و منبع آن.
+- bucket مورد انتظار: normal، attention، suppressed، invalid یا unknown.
+- کوچک‌ترین assertion که expectation را ثابت می‌کند.
+- محدودیتی که پس از عبور test همچنان باقی می‌ماند.
 
-### Case 18: threshold just above
+### سناریو 18: کمی بالاتر از threshold
 
-Primary idea: Type check.
-Expected engineering treatment: Validate type before indexing, stripping, or comparing an incoming value.
-Question for the reviewer: Could a list or None crash the function?
+ایدهٔ اصلی: بررسی type.
+رفتار مهندسی مورد انتظار: پیش از index، strip یا compare کردن، type ورودی را validate کن.
+پرسش بازبین: آیا list یا None می‌تواند تابع را crash دهد؟
 
-Write these four observations in your lab notebook:
+این چهار مورد را در دفتر آزمایش ثبت کن:
 
-- Input shape and the source of the value.
-- Expected bucket: normal, attention, suppressed, invalid, or unknown.
-- The smallest assertion that proves the expectation.
-- The limitation that remains after the assertion passes.
+- شکل input و منبع آن.
+- bucket مورد انتظار: normal، attention، suppressed، invalid یا unknown.
+- کوچک‌ترین assertion که expectation را ثابت می‌کند.
+- محدودیتی که پس از عبور test همچنان باقی می‌ماند.
 
-### Case 19: negative measurement
+### سناریو 19: اندازه‌گیری منفی
 
-Primary idea: Readable names.
-Expected engineering treatment: Named intermediate conditions make a decision reviewable.
-Question for the reviewer: Can a teammate describe each named condition?
+ایدهٔ اصلی: نام‌گذاری خوانا.
+رفتار مهندسی مورد انتظار: نام‌های میانی برای conditionها decision را قابل review می‌کنند.
+پرسش بازبین: آیا هم‌تیمی می‌تواند هر condition نام‌دار را شرح دهد؟
 
-Write these four observations in your lab notebook:
+این چهار مورد را در دفتر آزمایش ثبت کن:
 
-- Input shape and the source of the value.
-- Expected bucket: normal, attention, suppressed, invalid, or unknown.
-- The smallest assertion that proves the expectation.
-- The limitation that remains after the assertion passes.
+- شکل input و منبع آن.
+- bucket مورد انتظار: normal، attention، suppressed، invalid یا unknown.
+- کوچک‌ترین assertion که expectation را ثابت می‌کند.
+- محدودیتی که پس از عبور test همچنان باقی می‌ماند.
 
-### Case 20: out of range measurement
+### سناریو 20: اندازه‌گیری خارج از range
 
-Primary idea: Test matrix.
-Expected engineering treatment: Normal, invalid, empty, and boundary cases together define expected behavior.
-Question for the reviewer: Which category of input is still missing?
+ایدهٔ اصلی: ماتریس آزمون.
+رفتار مهندسی مورد انتظار: normal، invalid، empty و boundary کنار هم رفتار مورد انتظار را تعریف می‌کنند.
+پرسش بازبین: کدام دستهٔ input هنوز test ندارد؟
 
-Write these four observations in your lab notebook:
+این چهار مورد را در دفتر آزمایش ثبت کن:
 
-- Input shape and the source of the value.
-- Expected bucket: normal, attention, suppressed, invalid, or unknown.
-- The smallest assertion that proves the expectation.
-- The limitation that remains after the assertion passes.
+- شکل input و منبع آن.
+- bucket مورد انتظار: normal، attention، suppressed، invalid یا unknown.
+- کوچک‌ترین assertion که expectation را ثابت می‌کند.
+- محدودیتی که پس از عبور test همچنان باقی می‌ماند.
 
-### Case 21: stale observation
+### سناریو 21: مشاهدهٔ قدیمی
 
-Primary idea: Evidence before condition.
-Expected engineering treatment: status is source evidence; a Boolean is our interpretation of that evidence.
-Question for the reviewer: Which system produced the status, and how fresh is it?
+ایدهٔ اصلی: شواهد پیش از شرط.
+رفتار مهندسی مورد انتظار: status دادهٔ منبع است و Boolean تفسیر rule ما از آن داده است.
+پرسش بازبین: کدام سامانه status را تولید کرده و تازگی آن چگونه سنجیده می‌شود؟
 
-Write these four observations in your lab notebook:
+این چهار مورد را در دفتر آزمایش ثبت کن:
 
-- Input shape and the source of the value.
-- Expected bucket: normal, attention, suppressed, invalid, or unknown.
-- The smallest assertion that proves the expectation.
-- The limitation that remains after the assertion passes.
+- شکل input و منبع آن.
+- bucket مورد انتظار: normal، attention، suppressed، invalid یا unknown.
+- کوچک‌ترین assertion که expectation را ثابت می‌کند.
+- محدودیتی که پس از عبور test همچنان باقی می‌ماند.
 
-### Case 22: future timestamp
+### سناریو 22: timestamp آینده
 
-Primary idea: Data contract.
-Expected engineering treatment: A rule is only meaningful when field names, types, allowed values, and units are written down.
-Question for the reviewer: What happens when a required field is absent?
+ایدهٔ اصلی: قرارداد داده.
+رفتار مهندسی مورد انتظار: نام fieldها، typeها، مقدارهای مجاز و واحدها باید پیش از rule نوشته شوند.
+پرسش بازبین: اگر field ضروری وجود نداشت، چه گزارشی می‌دهیم؟
 
-Write these four observations in your lab notebook:
+این چهار مورد را در دفتر آزمایش ثبت کن:
 
-- Input shape and the source of the value.
-- Expected bucket: normal, attention, suppressed, invalid, or unknown.
-- The smallest assertion that proves the expectation.
-- The limitation that remains after the assertion passes.
+- شکل input و منبع آن.
+- bucket مورد انتظار: normal، attention، suppressed، invalid یا unknown.
+- کوچک‌ترین assertion که expectation را ثابت می‌کند.
+- محدودیتی که پس از عبور test همچنان باقی می‌ماند.
 
-### Case 23: unexpected role
+### سناریو 23: role غیرمنتظره
 
-Primary idea: Explicit comparison.
-Expected engineering treatment: Compare the domain value to the expected domain value instead of relying on truthiness.
-Question for the reviewer: Would the text offline accidentally pass the condition?
+ایدهٔ اصلی: مقایسهٔ صریح.
+رفتار مهندسی مورد انتظار: به‌جای truthiness، مقدار domain را صریحاً با مقدار مورد انتظار مقایسه کن.
+پرسش بازبین: آیا متن offline ممکن است اشتباهاً شرط را true کند؟
 
-Write these four observations in your lab notebook:
+این چهار مورد را در دفتر آزمایش ثبت کن:
 
-- Input shape and the source of the value.
-- Expected bucket: normal, attention, suppressed, invalid, or unknown.
-- The smallest assertion that proves the expectation.
-- The limitation that remains after the assertion passes.
+- شکل input و منبع آن.
+- bucket مورد انتظار: normal، attention، suppressed، invalid یا unknown.
+- کوچک‌ترین assertion که expectation را ثابت می‌کند.
+- محدودیتی که پس از عبور test همچنان باقی می‌ماند.
 
-### Case 24: non-dictionary item
+### سناریو 24: item غیر dictionary
 
-Primary idea: Normalization.
-Expected engineering treatment: Trimming and lower-casing may be useful, but they are a chosen policy and must be testable.
-Question for the reviewer: Is the source allowed to send mixed case?
+ایدهٔ اصلی: نرمال‌سازی.
+رفتار مهندسی مورد انتظار: trim و lower کردن data یک policy آگاهانه و قابل‌آزمون است.
+پرسش بازبین: آیا منبع اجازه دارد status را با حروف بزرگ بفرستد؟
 
-Write these four observations in your lab notebook:
+این چهار مورد را در دفتر آزمایش ثبت کن:
 
-- Input shape and the source of the value.
-- Expected bucket: normal, attention, suppressed, invalid, or unknown.
-- The smallest assertion that proves the expectation.
-- The limitation that remains after the assertion passes.
+- شکل input و منبع آن.
+- bucket مورد انتظار: normal، attention، suppressed، invalid یا unknown.
+- کوچک‌ترین assertion که expectation را ثابت می‌کند.
+- محدودیتی که پس از عبور test همچنان باقی می‌ماند.
 
-### Case 25: empty string name
+### سناریو 25: نام رشتهٔ خالی
 
-Primary idea: Validation precedence.
-Expected engineering treatment: Invalid data should be reported as invalid before it can create an operational conclusion.
-Question for the reviewer: Could a broken record create a false alert?
+ایدهٔ اصلی: اولویت اعتبارسنجی.
+رفتار مهندسی مورد انتظار: دادهٔ نامعتبر پیش از هر نتیجه‌گیری عملیاتی باید نامعتبر گزارش شود.
+پرسش بازبین: آیا یک record خراب می‌تواند false alert بسازد؟
 
-Write these four observations in your lab notebook:
+این چهار مورد را در دفتر آزمایش ثبت کن:
 
-- Input shape and the source of the value.
-- Expected bucket: normal, attention, suppressed, invalid, or unknown.
-- The smallest assertion that proves the expectation.
-- The limitation that remains after the assertion passes.
+- شکل input و منبع آن.
+- bucket مورد انتظار: normal، attention، suppressed، invalid یا unknown.
+- کوچک‌ترین assertion که expectation را ثابت می‌کند.
+- محدودیتی که پس از عبور test همچنان باقی می‌ماند.
 
-### Case 26: string count
+### سناریو 26: count از نوع string
 
-Primary idea: Boundary.
-Expected engineering treatment: The exact threshold point must be named and tested separately from values above and below it.
-Question for the reviewer: Does 10 percent belong on the alert side?
+ایدهٔ اصلی: مرز rule.
+رفتار مهندسی مورد انتظار: نقطهٔ دقیق threshold را جدا از مقدارهای پایین‌تر و بالاتر test کن.
+پرسش بازبین: آیا دقیقاً ۱۰ درصد باید در سمت alert باشد؟
 
-Write these four observations in your lab notebook:
+این چهار مورد را در دفتر آزمایش ثبت کن:
 
-- Input shape and the source of the value.
-- Expected bucket: normal, attention, suppressed, invalid, or unknown.
-- The smallest assertion that proves the expectation.
-- The limitation that remains after the assertion passes.
+- شکل input و منبع آن.
+- bucket مورد انتظار: normal، attention، suppressed، invalid یا unknown.
+- کوچک‌ترین assertion که expectation را ثابت می‌کند.
+- محدودیتی که پس از عبور test همچنان باقی می‌ماند.
 
-### Case 27: Boolean count
+### سناریو 27: count از نوع Boolean
 
-Primary idea: Unit.
-Expected engineering treatment: A number without a unit is ambiguous: 5 can mean milliseconds, seconds, percent, or count.
-Question for the reviewer: Where is the unit documented?
+ایدهٔ اصلی: واحد اندازه‌گیری.
+رفتار مهندسی مورد انتظار: عدد بدون unit مبهم است؛ ۵ می‌تواند درصد، میلی‌ثانیه یا count باشد.
+پرسش بازبین: unit در کجا ثبت و review می‌شود؟
 
-Write these four observations in your lab notebook:
+این چهار مورد را در دفتر آزمایش ثبت کن:
 
-- Input shape and the source of the value.
-- Expected bucket: normal, attention, suppressed, invalid, or unknown.
-- The smallest assertion that proves the expectation.
-- The limitation that remains after the assertion passes.
+- شکل input و منبع آن.
+- bucket مورد انتظار: normal، attention، suppressed، invalid یا unknown.
+- کوچک‌ترین assertion که expectation را ثابت می‌کند.
+- محدودیتی که پس از عبور test همچنان باقی می‌ماند.
 
-### Case 28: fractional count
+### سناریو 28: count اعشاری
 
-Primary idea: Boolean versus integer.
-Expected engineering treatment: Python treats Boolean values as integer-like, so strict numeric validation may need to reject them.
-Question for the reviewer: Would True be accepted as a count?
+ایدهٔ اصلی: Boolean در برابر عدد.
+رفتار مهندسی مورد انتظار: در Python مقدارهای Boolean شبیه int رفتار می‌کنند؛ برای count باید با دقت رد شوند.
+پرسش بازبین: آیا True باید به‌عنوان تعداد پذیرفته شود؟
 
-Write these four observations in your lab notebook:
+این چهار مورد را در دفتر آزمایش ثبت کن:
 
-- Input shape and the source of the value.
-- Expected bucket: normal, attention, suppressed, invalid, or unknown.
-- The smallest assertion that proves the expectation.
-- The limitation that remains after the assertion passes.
+- شکل input و منبع آن.
+- bucket مورد انتظار: normal، attention، suppressed، invalid یا unknown.
+- کوچک‌ترین assertion که expectation را ثابت می‌کند.
+- محدودیتی که پس از عبور test همچنان باقی می‌ماند.
 
-### Case 29: unapproved status
+### سناریو 29: status تأییدنشده
 
-Primary idea: Compound policy.
-Expected engineering treatment: And, or, and not encode priority and exceptions, not merely syntax.
-Question for the reviewer: Which condition wins when two facts conflict?
+ایدهٔ اصلی: policy مرکب.
+رفتار مهندسی مورد انتظار: and، or و not علاوه بر syntax، اولویت و استثناهای policy را نشان می‌دهند.
+پرسش بازبین: وقتی دو fact با هم تعارض دارند، کدام شرط مقدم است؟
 
-Write these four observations in your lab notebook:
+این چهار مورد را در دفتر آزمایش ثبت کن:
 
-- Input shape and the source of the value.
-- Expected bucket: normal, attention, suppressed, invalid, or unknown.
-- The smallest assertion that proves the expectation.
-- The limitation that remains after the assertion passes.
+- شکل input و منبع آن.
+- bucket مورد انتظار: normal، attention، suppressed، invalid یا unknown.
+- کوچک‌ترین assertion که expectation را ثابت می‌کند.
+- محدودیتی که پس از عبور test همچنان باقی می‌ماند.
 
-### Case 30: missing telemetry
+### سناریو 30: telemetry گم‌شده
 
-Primary idea: Reason field.
-Expected engineering treatment: A report needs a human-readable reason beside its Boolean decision.
-Question for the reviewer: Can an operator explain why this record was excluded?
+ایدهٔ اصلی: دلیل قابل‌خواندن.
+رفتار مهندسی مورد انتظار: کنار هر decision یک reason قابل‌فهم برای انسان نگه دار.
+پرسش بازبین: آیا operator می‌تواند دلیل حذف یک record را توضیح دهد؟
 
-Write these four observations in your lab notebook:
+این چهار مورد را در دفتر آزمایش ثبت کن:
 
-- Input shape and the source of the value.
-- Expected bucket: normal, attention, suppressed, invalid, or unknown.
-- The smallest assertion that proves the expectation.
-- The limitation that remains after the assertion passes.
+- شکل input و منبع آن.
+- bucket مورد انتظار: normal، attention، suppressed، invalid یا unknown.
+- کوچک‌ترین assertion که expectation را ثابت می‌کند.
+- محدودیتی که پس از عبور test همچنان باقی می‌ماند.
 
-### Case 31: suppressed alert
+### سناریو 31: alert سرکوب‌شده
 
-Primary idea: No side effect.
-Expected engineering treatment: This lesson evaluates sample records and creates reports only; it never changes a device.
-Question for the reviewer: What human approval would be needed before an action?
+ایدهٔ اصلی: بدون side effect.
+رفتار مهندسی مورد انتظار: این جلسه فقط data نمونه را ارزیابی و report تولید می‌کند.
+پرسش بازبین: پیش از action چه تأیید انسانی لازم است؟
 
-Write these four observations in your lab notebook:
+این چهار مورد را در دفتر آزمایش ثبت کن:
 
-- Input shape and the source of the value.
-- Expected bucket: normal, attention, suppressed, invalid, or unknown.
-- The smallest assertion that proves the expectation.
-- The limitation that remains after the assertion passes.
+- شکل input و منبع آن.
+- bucket مورد انتظار: normal، attention، suppressed، invalid یا unknown.
+- کوچک‌ترین assertion که expectation را ثابت می‌کند.
+- محدودیتی که پس از عبور test همچنان باقی می‌ماند.
 
-### Case 32: report formatting failure
+### سناریو 32: خطای format report
 
-Primary idea: Regression test.
-Expected engineering treatment: Every repaired bug deserves a small test so that it does not return later.
-Question for the reviewer: What was the smallest input that reproduced it?
+ایدهٔ اصلی: آزمون بازگشت.
+رفتار مهندسی مورد انتظار: هر bug اصلاح‌شده باید یک test کوچک دائمی داشته باشد.
+پرسش بازبین: کوچک‌ترین input بازتولیدکنندهٔ bug چه بود؟
 
-Write these four observations in your lab notebook:
+این چهار مورد را در دفتر آزمایش ثبت کن:
 
-- Input shape and the source of the value.
-- Expected bucket: normal, attention, suppressed, invalid, or unknown.
-- The smallest assertion that proves the expectation.
-- The limitation that remains after the assertion passes.
+- شکل input و منبع آن.
+- bucket مورد انتظار: normal، attention، suppressed، invalid یا unknown.
+- کوچک‌ترین assertion که expectation را ثابت می‌کند.
+- محدودیتی که پس از عبور test همچنان باقی می‌ماند.
 
-### Case 33: incorrect operator
+### سناریو 33: operator نادرست
 
-Primary idea: Unknown state.
-Expected engineering treatment: Unknown is not online and not necessarily offline; preserve the uncertainty.
-Question for the reviewer: What evidence would reduce the uncertainty?
+ایدهٔ اصلی: وضعیت نامشخص.
+رفتار مهندسی مورد انتظار: unknown نه online است و نه لزوماً offline؛ uncertainty را حفظ کن.
+پرسش بازبین: چه evidenceای این uncertainty را کم می‌کند؟
 
-Write these four observations in your lab notebook:
+این چهار مورد را در دفتر آزمایش ثبت کن:
 
-- Input shape and the source of the value.
-- Expected bucket: normal, attention, suppressed, invalid, or unknown.
-- The smallest assertion that proves the expectation.
-- The limitation that remains after the assertion passes.
+- شکل input و منبع آن.
+- bucket مورد انتظار: normal، attention، suppressed، invalid یا unknown.
+- کوچک‌ترین assertion که expectation را ثابت می‌کند.
+- محدودیتی که پس از عبور test همچنان باقی می‌ماند.
 
-### Case 34: incorrect precedence
+### سناریو 34: اولویت نادرست شرط‌ها
 
-Primary idea: Empty input.
-Expected engineering treatment: An empty inventory means no observations, not proof of a healthy fleet.
-Question for the reviewer: Should the report include a collection warning?
+ایدهٔ اصلی: ورودی خالی.
+رفتار مهندسی مورد انتظار: inventory خالی یعنی observation نداریم، نه اینکه همه‌چیز سالم است.
+پرسش بازبین: آیا report باید warning جمع‌آوری داده داشته باشد؟
 
-Write these four observations in your lab notebook:
+این چهار مورد را در دفتر آزمایش ثبت کن:
 
-- Input shape and the source of the value.
-- Expected bucket: normal, attention, suppressed, invalid, or unknown.
-- The smallest assertion that proves the expectation.
-- The limitation that remains after the assertion passes.
+- شکل input و منبع آن.
+- bucket مورد انتظار: normal، attention، suppressed، invalid یا unknown.
+- کوچک‌ترین assertion که expectation را ثابت می‌کند.
+- محدودیتی که پس از عبور test همچنان باقی می‌ماند.
 
-### Case 35: AI-generated condition
+### سناریو 35: condition پیشنهادی AI
 
-Primary idea: Duplicate identity.
-Expected engineering treatment: Two records with the same name require a stated deduplication policy.
-Question for the reviewer: Which record is authoritative?
+ایدهٔ اصلی: هویت تکراری.
+رفتار مهندسی مورد انتظار: دو record با نام یکسان به policy مشخص برای deduplication نیاز دارند.
+پرسش بازبین: کدام record مرجع معتبر است؟
 
-Write these four observations in your lab notebook:
+این چهار مورد را در دفتر آزمایش ثبت کن:
 
-- Input shape and the source of the value.
-- Expected bucket: normal, attention, suppressed, invalid, or unknown.
-- The smallest assertion that proves the expectation.
-- The limitation that remains after the assertion passes.
+- شکل input و منبع آن.
+- bucket مورد انتظار: normal، attention، suppressed، invalid یا unknown.
+- کوچک‌ترین assertion که expectation را ثابت می‌کند.
+- محدودیتی که پس از عبور test همچنان باقی می‌ماند.
 
-### Case 36: new source field
+### سناریو 36: field جدید منبع
 
-Primary idea: Maintenance exception.
-Expected engineering treatment: Maintenance can suppress an alert but should leave a visible audit trail.
-Question for the reviewer: Who owns the maintenance schedule?
+ایدهٔ اصلی: استثنای maintenance.
+رفتار مهندسی مورد انتظار: maintenance ممکن است alert را suppress کند اما نباید evidence را پنهان کند.
+پرسش بازبین: owner پنجرهٔ maintenance چه کسی است؟
 
-Write these four observations in your lab notebook:
+این چهار مورد را در دفتر آزمایش ثبت کن:
 
-- Input shape and the source of the value.
-- Expected bucket: normal, attention, suppressed, invalid, or unknown.
-- The smallest assertion that proves the expectation.
-- The limitation that remains after the assertion passes.
+- شکل input و منبع آن.
+- bucket مورد انتظار: normal، attention، suppressed، invalid یا unknown.
+- کوچک‌ترین assertion که expectation را ثابت می‌کند.
+- محدودیتی که پس از عبور test همچنان باقی می‌ماند.
 
-### Case 37: contract version change
+### سناریو 37: تغییر نسخهٔ contract
 
-Primary idea: Range check.
-Expected engineering treatment: Measurements need plausible lower and upper limits before threshold evaluation.
-Question for the reviewer: Is negative latency physically meaningful here?
+ایدهٔ اصلی: بررسی range.
+رفتار مهندسی مورد انتظار: پیش از threshold، پایین‌ترین و بالاترین مقدار قابل‌قبول measurement را تعیین کن.
+پرسش بازبین: آیا latency منفی از نظر فیزیکی معنی دارد؟
 
-Write these four observations in your lab notebook:
+این چهار مورد را در دفتر آزمایش ثبت کن:
 
-- Input shape and the source of the value.
-- Expected bucket: normal, attention, suppressed, invalid, or unknown.
-- The smallest assertion that proves the expectation.
-- The limitation that remains after the assertion passes.
+- شکل input و منبع آن.
+- bucket مورد انتظار: normal، attention، suppressed، invalid یا unknown.
+- کوچک‌ترین assertion که expectation را ثابت می‌کند.
+- محدودیتی که پس از عبور test همچنان باقی می‌ماند.
 
-### Case 38: test failure
+### سناریو 38: شکست test
 
-Primary idea: Type check.
-Expected engineering treatment: Validate type before indexing, stripping, or comparing an incoming value.
-Question for the reviewer: Could a list or None crash the function?
+ایدهٔ اصلی: بررسی type.
+رفتار مهندسی مورد انتظار: پیش از index، strip یا compare کردن، type ورودی را validate کن.
+پرسش بازبین: آیا list یا None می‌تواند تابع را crash دهد؟
 
-Write these four observations in your lab notebook:
+این چهار مورد را در دفتر آزمایش ثبت کن:
 
-- Input shape and the source of the value.
-- Expected bucket: normal, attention, suppressed, invalid, or unknown.
-- The smallest assertion that proves the expectation.
-- The limitation that remains after the assertion passes.
+- شکل input و منبع آن.
+- bucket مورد انتظار: normal، attention، suppressed، invalid یا unknown.
+- کوچک‌ترین assertion که expectation را ثابت می‌کند.
+- محدودیتی که پس از عبور test همچنان باقی می‌ماند.
 
-### Case 39: review disagreement
+### سناریو 39: اختلاف در review
 
-Primary idea: Readable names.
-Expected engineering treatment: Named intermediate conditions make a decision reviewable.
-Question for the reviewer: Can a teammate describe each named condition?
+ایدهٔ اصلی: نام‌گذاری خوانا.
+رفتار مهندسی مورد انتظار: نام‌های میانی برای conditionها decision را قابل review می‌کنند.
+پرسش بازبین: آیا هم‌تیمی می‌تواند هر condition نام‌دار را شرح دهد؟
 
-Write these four observations in your lab notebook:
+این چهار مورد را در دفتر آزمایش ثبت کن:
 
-- Input shape and the source of the value.
-- Expected bucket: normal, attention, suppressed, invalid, or unknown.
-- The smallest assertion that proves the expectation.
-- The limitation that remains after the assertion passes.
+- شکل input و منبع آن.
+- bucket مورد انتظار: normal، attention، suppressed، invalid یا unknown.
+- کوچک‌ترین assertion که expectation را ثابت می‌کند.
+- محدودیتی که پس از عبور test همچنان باقی می‌ماند.
 
-### Case 40: handoff to operator
+### سناریو 40: تحویل به operator
 
-Primary idea: Test matrix.
-Expected engineering treatment: Normal, invalid, empty, and boundary cases together define expected behavior.
-Question for the reviewer: Which category of input is still missing?
+ایدهٔ اصلی: ماتریس آزمون.
+رفتار مهندسی مورد انتظار: normal، invalid، empty و boundary کنار هم رفتار مورد انتظار را تعریف می‌کنند.
+پرسش بازبین: کدام دستهٔ input هنوز test ندارد؟
 
-Write these four observations in your lab notebook:
+این چهار مورد را در دفتر آزمایش ثبت کن:
 
-- Input shape and the source of the value.
-- Expected bucket: normal, attention, suppressed, invalid, or unknown.
-- The smallest assertion that proves the expectation.
-- The limitation that remains after the assertion passes.
+- شکل input و منبع آن.
+- bucket مورد انتظار: normal، attention، suppressed، invalid یا unknown.
+- کوچک‌ترین assertion که expectation را ثابت می‌کند.
+- محدودیتی که پس از عبور test همچنان باقی می‌ماند.
 
-## Guided lab: classify, then count
+## آزمایشگاه هدایت‌شده: ابتدا دسته‌بندی، سپس count
 
-Use only fictional inventory data. Do not insert addresses, credentials, device names, or exports from a production environment.
+فقط از inventory ساختگی استفاده کن؛ هیچ نام، credential، آدرس داخلی یا خروجی production وارد این lab نکن.
 
-Step 1: write the allowed status values in a short contract.
-Step 2: choose one normalization policy and explain why it is allowed.
-Step 3: decide the precedence of invalid, maintenance, offline, and normal.
-Step 4: create a sample set that reaches every report bucket.
-Step 5: write an assertion for each bucket count.
-Step 6: deliberately break one condition and observe which assertion fails.
-Step 7: restore the condition and keep the regression assertion.
-Step 8: write a one-paragraph limit: this report is not live telemetry.
+1. مقدارهای status مجاز را در یک contract کوتاه بنویس.
+2. policy نرمال‌سازی را انتخاب و دلیل آن را ثبت کن.
+3. اولویت invalid، maintenance، offline و normal را مشخص کن.
+4. مجموعهٔ نمونه‌ای بساز که به همهٔ bucketها برسد.
+5. برای count هر bucket یک assertion بنویس.
+6. عمداً یک condition را خراب و test شکست‌خورده را مشاهده کن.
+7. condition را برگردان و test بازگشت را نگه دار.
+8. در پایان بنویس: این report telemetry زنده نیست.
 
-## Debug diary template
+## قالب دفترچهٔ دیباگ
 
-| Field | What to record |
+| بخش | چیزی که ثبت می‌کنی |
 |---|---|
-| Symptom | Exact unexpected output or failed assertion |
-| Minimal input | Smallest safe fictional record that reproduces it |
-| Expected result | Behavior promised by the contract |
-| Actual result | Behavior observed before the fix |
-| Hypothesis | One narrow explanation to test |
-| Change | One small code or policy change |
-| Regression test | Assertion kept after the fix |
-| Remaining uncertainty | What the test did not prove |
+| نشانه | خروجی غیرمنتظره یا assertion شکست‌خورده |
+| input حداقلی | کوچک‌ترین record ساختگی بازتولیدکنندهٔ مشکل |
+| انتظار | رفتاری که contract وعده می‌دهد |
+| واقعیت | رفتار مشاهده‌شده پیش از fix |
+| فرضیه | یک توضیح محدود و قابل‌آزمایش |
+| تغییر | کوچک‌ترین تغییر code یا policy |
+| test بازگشت | assertion باقی‌مانده پس از fix |
+| uncertainty | چیزی که این test هنوز ثابت نمی‌کند |
 
-## AI-first review loop
+## چرخهٔ بازبینی با AI
 
-1. Ask the AI to restate the rule in plain language.
-2. Compare that restatement with the written contract.
-3. Ask for missing boundary and type cases, not a blind rewrite.
-4. Read every suggested expression before using it.
-5. Run existing tests first; then add one test per accepted change.
-6. Reject any proposal that adds a network call, credential, destructive operation, or unreviewed dependency.
-7. Record the human decision and the reason when policy is unclear.
+1. از AI بخواه rule را با زبان ساده بازگو کند.
+2. بازگویی آن را با contract مکتوب مقایسه کن.
+3. از AI فقط caseهای مرزی و typeهای گم‌شده را بپرس، نه بازنویسی کور.
+4. هر expression پیشنهادی را خط‌به‌خط بخوان.
+5. ابتدا testهای موجود را اجرا کن و سپس برای هر تغییر پذیرفته‌شده test اضافه کن.
+6. هر پیشنهاد دارای network call، credential، dependency تأییدنشده یا action مخرب را رد کن.
+7. هنگامی که policy مبهم است، تصمیم انسانی و دلیل آن را ثبت کن.
 
 ## آزمون مفهومی ۱۰سؤالی
 
-1. چرا status و is_offline یک چیز نیستند؟
+1. چرا status و is_offline یک مفهوم نیستند؟
 پاسخ: اولی evidence ورودی و دومی نتیجهٔ rule است.
 
 2. چرا if status برای سلامت شبکه کافی نیست؟
-پاسخ: چون متن offline نیز non-empty و truthy است.
+پاسخ: چون متن offline هم غیرخالی و truthy است.
 
 3. چرا record invalid اولویت دارد؟
-پاسخ: چون inference روی دادهٔ خراب false alert می‌سازد.
+پاسخ: چون نتیجه‌گیری روی دادهٔ خراب false alert می‌سازد.
 
-4. فرق greater-than و greater-than-or-equal در threshold چیست؟
-پاسخ: مرز دقیق را متفاوت دسته‌بندی می‌کنند.
+4. تفاوت > و >= در threshold چیست؟
+پاسخ: مرز دقیق را به شکل متفاوتی دسته‌بندی می‌کنند.
 
-5. چرا count صفر یک edge case است؟
-پاسخ: تقسیم ممکن است نامعتبر شود و گزارش باید معنی مشخصی داشته باشد.
+5. چرا count صفر edge case است؟
+پاسخ: تقسیم ممکن است نامعتبر شود و report باید معنای روشن داشته باشد.
 
 6. چرا متن false همان Boolean false نیست؟
-پاسخ: رشتهٔ غیرخالی truthy است.
+پاسخ: آن یک رشتهٔ غیرخالی است.
 
-7. چرا reason کنار decision نگه می‌داریم؟
-پاسخ: برای audit، debugging و توضیح انسانی.
+7. reason کنار decision چه ارزشی دارد؟
+پاسخ: برای audit، debugging و توضیح انسانی لازم است.
 
-8. چه زمانی normalization باید مکتوب شود؟
-پاسخ: هر زمان که input منبع شکل‌های متفاوت دارد و آن را تغییر می‌دهیم.
+8. چه وقت normalization باید مکتوب شود؟
+پاسخ: هر زمان که شکل data منبع را تغییر می‌دهیم.
 
-9. چرا test matrix فقط happy path نیست؟
-پاسخ: چون خطاها غالباً در empty، invalid و boundary رخ می‌دهند.
+9. چرا ماتریس آزمون فقط happy path نیست؟
+پاسخ: بیشتر خطاها در empty، invalid و boundary ظاهر می‌شوند.
 
 10. چرا این lab action شبکه انجام نمی‌دهد؟
-پاسخ: هدف ساختن گزارش ایمن و قابل review پیش از هر تصمیم عملیاتی است.
+پاسخ: هدف ساخت report ایمن و قابل review پیش از هر تصمیم عملیاتی است.
 
-## منابع این جلسه
+## منابع این بخش
 
-- [Official Python Tutorial — An Informal Introduction](https://docs.python.org/3/tutorial/introduction.html)
-- [Official Python Tutorial — More Control Flow Tools](https://docs.python.org/3/tutorial/controlflow.html)
-- [Think Python, third edition](https://allendowney.github.io/ThinkPython/)
-- [CS50's Introduction to Programming with Python](https://cs50.harvard.edu/python/)
-- [Python for Everybody](https://www.py4e.com/)
-
-
+برای توضیح مفاهیم از منابع رسمی و کتاب‌های تأییدشدهٔ مسیر استفاده کن؛ لینک‌های کامل در بخش منابع پایانی این جلسه آمده‌اند.
 **مسیر:** پایتون برای مهندسان شبکه  
 **هفته:** 1، Python Foundations  
 **جلسه:** 4 از ۵
@@ -1096,3 +1089,5 @@ if __name__ == "__main__":
 
 منابع رسمی و مستندات ابزارها را در اولویت قرار بده. نسخه و تاریخ دسترسی را در گزارش ثبت کن. لینک‌های این جلسه باید پیش از انتشار نهایی توسط مدرس یا بازبین بررسی شوند.
 :::
+
+
