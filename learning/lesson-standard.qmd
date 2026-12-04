@@ -4,7 +4,14 @@ description: "معیار آماده بودن درس و سنجش مهارت مه�
 toc: true
 ---
 
-::: {.persian}
+```{=html}
+<style>
+#quarto-document-content { direction: rtl; text-align: right; }
+#quarto-document-content pre { direction: ltr; text-align: left; }
+#quarto-margin-sidebar nav { direction: rtl; text-align: right; }
+</style>
+```
+
 ## هدف
 
 قرار نیست تعداد صفحه یا حجم اسکریپت زیاد شود. هدف این است که یادگیرنده بتواند رفتار یک سیستم را پیش‌بینی کند، شاهد جمع کند و وقتی شرایط عوض شد بدون جواب آماده تصمیم بگیرد.
@@ -25,4 +32,3 @@ toc: true
 Ready یعنی درس برای مطالعه منتشر و بررسی شده، نه اینکه یادگیرنده آزمون یا تمرین را گذرانده. پیشرفت یادگیرنده با توضیح مستقل، آزمون و تمرین عملیِ خودش سنجیده می‌شود.
 
 [پروژهٔ Health Check](health-check.qmd) · [گزارش ممیزی جلسه‌به‌جلسه](curriculum-audit.qmd) · [کتابخانهٔ منابع](resources.qmd)
-:::
