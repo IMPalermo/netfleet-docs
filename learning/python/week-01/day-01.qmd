@@ -298,6 +298,13 @@ print("offline devices: " + 2)
 
 مستندات رسمی Python تفاوت syntax error و exception زمان اجرا را توضیح می‌دهد؛ این distinction در review کد AI ضروری است. [Python: Errors and Exceptions](https://docs.python.org/3/tutorial/errors.html)
 
+::: {.callout-note}
+## تمرین پروژه: Health Check
+چهار ردیف نمونهٔ پروژه را بدون کدنویسی بخوان. قبل از دیدن پاسخ، مشخص کن کدام ردیف ناقص است و اگر یک ردیف حذف شود، چه مشاهده‌ای دیگر نباید در گزارش بیاید. این تمرین برای طراحی رفتار برنامه است.
+
+[دادهٔ نمونه و مراحل پروژه](../../health-check.qmd)
+:::
+
 ## ۸. تمرین اصلی: AI reviewer باش
 
 از AI بخواه نسخهٔ زیر را «بهبود» دهد، اما قبل از دیدن پاسخ، سه ایرادش را بنویس:

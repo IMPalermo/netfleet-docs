@@ -239,6 +239,13 @@ assert invalid == [], f"unexpected invalid records: {invalid}"
 اگر اطلاعات کافی نیست، سؤال بپرس؛ assumption نساز.
 ```
 
+::: {.callout-note}
+## تمرین پروژه: Health Check
+دو حالت را به متن گزارش تبدیل کن: `timeout` و `unknown`. پیش‌بینی کن خواننده از هر پیام چه برداشتی می‌کند. یک پیام مبهم بساز، بعد آن را طوری اصلاح کن که هیچ علت اثبات‌نشده‌ای ادعا نکند.
+
+[دادهٔ نمونه و مراحل پروژه](../../health-check.qmd)
+:::
+
 ## تمرین: bug منطقی بدون exception
 
 ```python

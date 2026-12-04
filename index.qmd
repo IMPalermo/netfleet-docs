@@ -16,10 +16,13 @@ A hands-on engineering curriculum. Learn by doing the work you would actually do
 <div class="nf-stats">
   <div><strong>07</strong><span>Learning paths</span></div>
   <div><strong>50</strong><span>Weeks planned</span></div>
-  <div><strong>28/262</strong><span>Sessions ready</span></div>
+  <div><strong>262</strong><span>Sessions planned</span></div>
 </div>
 :::
 
+::: {.persian}
+[پروژهٔ پیوستهٔ شبکه و پایتون](learning/health-check.qmd) · [استاندارد درس‌ها](learning/lesson-standard.qmd) · [ممیزی جلسه‌به‌جلسه](learning/curriculum-audit.qmd)
+:::
 ## Learning paths
 
 ::: {.nf-outcome .nf-ui}
@@ -29,13 +32,13 @@ A hands-on engineering curriculum. Learn by doing the work you would actually do
 ::: {.nf-grid}
 
 ::: {.nf-card}
-<div class="nf-card-number">01 / ACTIVE · 15/40 SESSIONS READY</div>
+<div class="nf-card-number">01 / ACTIVE · 10/40 SESSIONS READY</div>
 
 ### Networking Engineering
 
 Network architecture, switching, routing, services and troubleshooting.
 
-<div class="nf-progress" role="img" aria-label="38% of sessions ready"><span style="width:38%"></span></div>
+<div class="nf-progress" role="img" aria-label="25% of sessions ready"><span style="width:25%"></span></div>
 
 [Open learning path →](learning/networking/index.qmd)
 :::
@@ -47,7 +50,7 @@ Network architecture, switching, routing, services and troubleshooting.
 
 Programming fundamentals, scripting, APIs and network automation.
 
-<div class="nf-progress" role="img" aria-label="2% of sessions ready"><span style="width:2%"></span></div>
+<div class="nf-progress" role="img" aria-label="2.5% of sessions ready"><span style="width:2.5%"></span></div>
 
 [Open learning path →](learning/python/index.qmd)
 :::

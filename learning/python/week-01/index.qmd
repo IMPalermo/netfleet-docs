@@ -16,6 +16,10 @@ toc: false
 [← Back to Python Engineering](../index.qmd)
 :::
 
+
+::: {.persian}
+**پروژهٔ هفته:** [NetFleet Health Check](../../health-check.qmd). تمرین خواندن داده و تبدیل گزارش دستی به یک گزارش قابل آزمون.
+:::
 ## Weekly sessions
 
 ::: {.nf-grid}

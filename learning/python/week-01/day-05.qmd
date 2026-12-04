@@ -737,6 +737,13 @@ raw records → normalize allowed text → validate contract → classify record
 - اگر formatting تغییر کند، test هنوز معنی دارد؟
 - پس از passing شدن، چه limitationی باقی می‌ماند؟
 
+::: {.callout-note}
+## تمرین پروژه: Health Check
+از Inventory Health Reporter همین درس استفاده کن: فهرست ورودی، خروجی مورد انتظار و یک تست را قبل از کمک‌گرفتن از AI بنویس. دادهٔ DNS را حذف کن؛ گزارش جدید نباید همان خطای قبلی را تکرار کند.
+
+[دادهٔ نمونه و مراحل پروژه](../../health-check.qmd)
+:::
+
 ## تمرین دیباگ
 
 فرض کن record offline در maintenance اشتباهاً در attention list دیده می‌شود.

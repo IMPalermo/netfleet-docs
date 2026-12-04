@@ -20,6 +20,10 @@ toc: false
 </div>
 :::
 
+
+::: {.persian}
+**مسیر عملی این دوره:** [پروژهٔ Health Check](../health-check.qmd) از هفتهٔ اول همراهت است. برای تشخیص وضعیت هر درس، [ممیزی جلسه‌به‌جلسه](../curriculum-audit.qmd) و [استاندارد آمادگی درس](../lesson-standard.qmd) را ببین.
+:::
 ## Curriculum
 
 ::: {.nf-grid}

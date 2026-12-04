@@ -1,0 +1,146 @@
+---
+title: "ممیزی درس‌های شبکه و پایتون"
+description: "ارزیابی ۸۰ جلسه نسبت به هدف مهندسی و اتوماسیون شبکه"
+toc: true
+---
+
+::: {.persian}
+این گزارش وضعیت محتوای نسخهٔ `dfd6250` را در ۴ دسامبر ۲۰۲۶ ثبت می‌کند. برای هر جلسه، پیوند با هدف و کار قابل آزمون را جدا کرده‌ام. شمارش برای **آمادگی محتوایی** است، نه نشانهٔ گذراندن جلسه یا تأیید اجرای همهٔ آزمایش‌ها. ردیف‌های «آمادهٔ مطالعه» هم برای معیار جدید یک گام پیشنهادی برای تمرین دارند. نمونهٔ کد یا فصل‌بندی مشترک، درس کامل محسوب نمی‌شود.
+
+- **شبکه:** ۱۰ آماده، ۲ نزدیک به آماده، ۱۳ نیمه‌کاره، ۱۵ طرح اولیه. پیش از تغییر ترتیب، شکاف اصلی را پر کن: تمرین مخصوص موضوع و آزمون اختصاصی در Routing و هفته‌های بعد.
+- **پایتون:** ۱ آماده، ۴ پیش‌نویس مفصل، ۳۵ طرح اولیه. در ۴ پیش‌نویس اول، بخش‌های خوبِ داده و بازبینی AI کنار قسمت‌های عمومیِ تکراری باقی مانده‌اند. هنوز نباید Ready علامت بخورند.
+- **ترتیب تکمیل:** روزهای ۲ تا ۵ پایتون و بعد هفتهٔ ۳ شبکه. پروژهٔ مشترک از درس‌های موجود شروع می‌شود و جایگزین ترتیب دوره نیست. [Health Check](health-check.qmd) · [استاندارد درس](lesson-standard.qmd)
+
+## شبکه
+
+### هفتهٔ 1: Network Foundations
+
+1. [Introduction to Computer Networks](networking/week-01/day-01.qmd) — **آمادهٔ مطالعه.** نمودار یک میزبان، Gateway و مقصد؛ IP و DNS را به‌عنوان مشاهده‌های جدا ثبت کن.
+2. [OSI and TCP/IP Models](networking/week-01/day-02.qmd) — **آمادهٔ مطالعه.** از روی شواهد یک خرابی را به لایه‌های محتمل محدود کن؛ Ping را معادل سلامت سرویس نگیر.
+3. [Ethernet, MAC Address and ARP](networking/week-01/day-03.qmd) — **آمادهٔ مطالعه.** یک جدول IP و MAC با دادهٔ آزمایشگاه بساز؛ فرق MAC مقصد محلی و MAC دروازه را توضیح بده.
+4. [IPv4 Addressing and Subnetting](networking/week-01/day-04.qmd) — **آمادهٔ مطالعه.** برای دو مقصد پیش‌بینی کن کدام محلی است؛ نتیجه را با Prefix بررسی کن.
+5. [TCP, UDP, DNS and DHCP](networking/week-01/day-05.qmd) — **آمادهٔ مطالعه.** گزارش دستی نسخهٔ صفر: آزمون نام و آزمون سرویس را جدا و محدودیت هرکدام را ثبت کن.
+
+### هفتهٔ 2: Switching
+
+1. [Ethernet Frame Structure](networking/week-02/day-01.qmd) — **آمادهٔ مطالعه.** فریم نمونه را تحلیل کن؛ مشخص کن کدام فیلد به پیوند محلی تعلق دارد.
+2. [Switch Learning and MAC Tables](networking/week-02/day-02.qmd) — **آمادهٔ مطالعه.** پیش‌بینی کن بعد از دیدن MAC تازه، جدول سوئیچ چه تغییری دارد.
+3. [VLAN Concepts and Segmentation](networking/week-02/day-03.qmd) — **آمادهٔ مطالعه.** نقشهٔ VLAN نمونه و یک فرضیه برای قطع ارتباط بین دو گروه ثبت کن.
+4. [Access and Trunk Ports](networking/week-02/day-04.qmd) — **آمادهٔ مطالعه.** از روی دو خروجی نمونه، ناسازگاری Access/Trunk را با شاهد پیدا کن.
+5. [Spanning Tree Fundamentals](networking/week-02/day-05.qmd) — **آمادهٔ مطالعه.** از روی توپولوژی کوچک پیش‌بینی کن کدام مسیر در حالت عادی فعال می‌ماند.
+
+### هفتهٔ 3: Routing
+
+1. [Routing Tables and Next-Hop Logic](networking/week-03/day-01.qmd) — **نزدیک به آماده؛ آزمون اختصاصی ندارد.** آزمون اختصاصی اضافه شود؛ برای یک مقصد بین دو Prefix، انتخاب مسیر را اثبات کن.
+2. [Static Routing](networking/week-03/day-02.qmd) — **نزدیک به آماده؛ آزمون اختصاصی ندارد.** آزمون اختصاصی اضافه شود؛ تفاوت داشتن route و داشتن مسیر برگشت را بسنج.
+3. [Default Routes](networking/week-03/day-03.qmd) — **نیمه‌کاره؛ آزمایش و آزمون نیازمند تکمیل.** آزمایش مقایسهٔ Default و مسیر دقیق‌تر، با خروجی نمونه و آزمون اختصاصی.
+4. [Inter-VLAN Routing](networking/week-03/day-04.qmd) — **نیمه‌کاره؛ آزمایش و آزمون نیازمند تکمیل.** سناریوی دو VLAN در شبیه‌ساز؛ شاهدی که خطای لایهٔ دو را از خطای مسیریابی جدا کند.
+5. [Routing Troubleshooting](networking/week-03/day-05.qmd) — **نیمه‌کاره؛ آزمایش و آزمون نیازمند تکمیل.** خرابی ناشناخته با چند جدول مسیر و یک آزمون که فرضیهٔ اشتباه را رد کند.
+
+### هفتهٔ 4: IP Addressing
+
+1. [IPv4 Subnetting Practice](networking/week-04/day-01.qmd) — **نیمه‌کاره؛ آزمایش و آزمون نیازمند تکمیل.** از یک جدول آدرس، Network و محدودهٔ میزبان را با پاسخ قابل‌بررسی استخراج کن.
+2. [CIDR and VLSM Design](networking/week-04/day-02.qmd) — **نیمه‌کاره؛ آزمایش و آزمون نیازمند تکمیل.** چند شبکه با ظرفیت متفاوت طراحی کن و نبود هم‌پوشانی را بررسی کن.
+3. [IPv6 Address Structure](networking/week-04/day-03.qmd) — **نیمه‌کاره؛ آزمایش و آزمون نیازمند تکمیل.** آدرس کامل و کوتاه IPv6 را روی نمونه‌ها مقایسه و نوع آدرس را گزارش کن.
+4. [IPv6 Neighbor Discovery](networking/week-04/day-04.qmd) — **نیمه‌کاره؛ آزمایش و آزمون نیازمند تکمیل.** پیام‌های Neighbor Discovery را در دادهٔ آزمایشگاهی از ARP متمایز کن.
+5. [Dual-Stack Network Design](networking/week-04/day-05.qmd) — **نیمه‌کاره؛ آزمایش و آزمون نیازمند تکمیل.** گزارش با نتیجهٔ مستقل IPv4 و IPv6 و یک حالت شکست فقط در یک خانواده.
+
+### هفتهٔ 5: Network Services
+
+1. [DNS Resolution in Depth](networking/week-05/day-01.qmd) — **نیمه‌کاره؛ آزمایش و آزمون نیازمند تکمیل.** بین پاسخِ resolver، خطای نام و timeout در نمونهٔ خروجی فرق بگذار.
+2. [DHCP Scopes and Leases](networking/week-05/day-02.qmd) — **نیمه‌کاره؛ آزمایش و آزمون نیازمند تکمیل.** از دادهٔ ساختگی تعداد آدرس‌های قابل‌واگذاری و وضعیت Lease را تفسیر کن.
+3. [NAT and PAT](networking/week-05/day-03.qmd) — **نیمه‌کاره؛ آزمایش و آزمون نیازمند تکمیل.** با جدول ترجمهٔ ساختگی توضیح بده کدام داده برای ارتباط‌های هم‌زمان عوض می‌شود.
+4. [NTP and Time Synchronization](networking/week-05/day-04.qmd) — **نیمه‌کاره؛ آزمایش و آزمون نیازمند تکمیل.** از دو لاگ نمونه نشان بده اختلاف ساعت چرا نتیجهٔ رخداد را تغییر می‌دهد.
+5. [Network Service Troubleshooting](networking/week-05/day-05.qmd) — **نیمه‌کاره؛ آزمایش و آزمون نیازمند تکمیل.** شواهد DNS، DHCP و مسیر را کنار هم بگذار؛ برای سناریوی نامشخص آزمون بعدی پیشنهاد بده.
+
+### هفتهٔ 6: Wireless and Remote Access
+
+1. [Wi-Fi Architecture and Standards](networking/week-06/day-01.qmd) — **طرح اولیه.** ساختار شبکهٔ بی‌سیم را روی نمودار توضیح بده و دادهٔ قابل مشاهده را مشخص کن.
+2. [Wireless Security Basics](networking/week-06/day-02.qmd) — **طرح اولیه.** با مقایسهٔ دو تنظیم نمونه تفاوت حفاظت شبکه و کیفیت سیگنال را توضیح بده.
+3. [802.1X and Network Authentication](networking/week-06/day-03.qmd) — **طرح اولیه.** نقش‌های کاربر، سوئیچ و سرور احراز هویت را روی یک نمودار و گزارش نمونه جدا کن.
+4. [VPN Fundamentals](networking/week-06/day-04.qmd) — **طرح اولیه.** از روی مسیر نمونه فرق ارتباط با تونل و دسترسی به مقصد پشت تونل را توضیح بده.
+5. [Remote Access Troubleshooting](networking/week-06/day-05.qmd) — **طرح اولیه.** روی مجموعهٔ لاگ ساختگی، خود تونل، مسیر و DNS را جداگانه بررسی کن.
+
+### هفتهٔ 7: Monitoring and Troubleshooting
+
+1. [Network Diagrams and Documentation](networking/week-07/day-01.qmd) — **طرح اولیه.** نقشهٔ دقیق محیط آزمایش و نقطهٔ مشاهده را مستند کن.
+2. [Packet Capture with Wireshark](networking/week-07/day-02.qmd) — **طرح اولیه.** یک Capture آموزشی آماده را با یک سؤال مشخص و خروجی قابل‌بررسی تحلیل کن.
+3. [Latency, Jitter and Packet Loss](networking/week-07/day-03.qmd) — **طرح اولیه.** از مجموعهٔ اندازه‌گیری نمونه، تأخیر، نوسان و ازدست‌رفتن را جدا گزارش کن.
+4. [Monitoring with SNMP and Syslog](networking/week-07/day-04.qmd) — **طرح اولیه.** رخداد ثبت‌شده در Syslog را با یک دادهٔ نمونهٔ پایش تطبیق بده.
+5. [Incident Triage and Root Cause Analysis](networking/week-07/day-05.qmd) — **طرح اولیه.** گزارش رخداد شامل زمان‌بندی، شواهد، فرضیه‌های ردشده و محدودیت نتیجه تهیه کن.
+
+### هفتهٔ 8: Network Engineering
+
+1. [Hierarchical Network Design](networking/week-08/day-01.qmd) — **طرح اولیه.** طراحی کوچک را به‌همراه محدودیت‌ها و محل اندازه‌گیری مستند کن.
+2. [Redundancy and High Availability](networking/week-08/day-02.qmd) — **طرح اولیه.** دو سناریوی خرابی را روی کاغذ یا شبیه‌ساز مقایسه و نقطهٔ شکست را مشخص کن.
+3. [Capacity Planning](networking/week-08/day-03.qmd) — **طرح اولیه.** از دادهٔ ظرفیت نمونه یک فرضیه بساز؛ تعمیم خارج از بازه را نامعتبر بدان.
+4. [Network Change Management](networking/week-08/day-04.qmd) — **طرح اولیه.** طرح تغییر، بررسی قبل و بعد، شرط توقف و راه برگشت را روی سناریو بنویس.
+5. [Networking Fundamentals Practical Assessment](networking/week-08/day-05.qmd) — **طرح اولیه.** نسخهٔ نهایی گزارش دستی را بدون جواب از قبل و با دفاع از شواهد تحویل بده.
+
+## پایتون
+
+### هفتهٔ 1: Python Foundations
+
+1. [Python Fundamentals](python/week-01/day-01.qmd) — **آمادهٔ مطالعه.** نقش ورودی، پردازش و خروجی را در یک مشاهدهٔ ساختگی تشخیص بده.
+2. [Variables and Core Data Types](python/week-01/day-02.qmd) — **پیش‌نویس مفصل؛ آزمون تعاملی و یکپارچه‌سازی باقی است.** دادهٔ معتبر، نامعتبر و نامشخص را جدا کن؛ تمرین‌ها پراکنده‌اند و آزمون باید یکپارچه شود.
+3. [Strings and Formatting](python/week-01/day-03.qmd) — **پیش‌نویس مفصل؛ آزمون تعاملی و یکپارچه‌سازی باقی است.** متن خروجی را طوری بساز که نبود داده، نتیجهٔ موفق به نظر نرسد؛ آزمون اختصاصی لازم است.
+4. [اعداد، Booleanها و عملگرها](python/week-01/day-04.qmd) — **پیش‌نویس مفصل؛ آزمون تعاملی و یکپارچه‌سازی باقی است.** قبل از اجرا نتیجهٔ قانون هشدار را پیش‌بینی کن؛ با نمونهٔ مرزی قانون را بسنج، نه فقط نحو.
+5. [ورودی، خروجی و تبدیل نوع](python/week-01/day-05.qmd) — **پیش‌نویس مفصل؛ آزمون تعاملی و یکپارچه‌سازی باقی است.** Inventory Health Reporter موجود را با یک گزارش دستی جفت کن؛ قرارداد ورودی، خطای تبدیل و آزمون تعاملی را یکپارچه کن.
+
+### هفتهٔ 2: Control Flow
+
+1. [Conditions and Boolean Logic](python/week-02/day-01.qmd) — **طرح اولیه.** از جدول تصمیم هفتهٔ اول برای شرط‌های چندحالته استفاده کن.
+2. [For Loops and Iteration](python/week-02/day-02.qmd) — **طرح اولیه.** چند مشاهده را بدون حذف رکورد خطادار گزارش کن.
+3. [While Loops and Loop Control](python/week-02/day-03.qmd) — **طرح اولیه.** حلقه را با ورودی نمونه و شرط توقفِ قابل‌آزمون محدود کن.
+4. [Lists and Tuples](python/week-02/day-04.qmd) — **طرح اولیه.** فهرست مشاهده‌ها را از یک مشاهدهٔ ثابت و مشخص تفکیک کن.
+5. [Dictionaries and Sets](python/week-02/day-05.qmd) — **طرح اولیه.** وضعیت هر دستگاه را در دادهٔ ساختگی نگه دار؛ رکورد تکراری یا کلید گمشده را بررسی کن.
+
+### هفتهٔ 3: Functions and Structure
+
+1. [Defining and Calling Functions](python/week-03/day-01.qmd) — **طرح اولیه.** اعتبارسنجی رکورد را از ساخت گزارش جدا کن.
+2. [Parameters, Return Values and Scope](python/week-03/day-02.qmd) — **طرح اولیه.** ورودی و خروجی یک تابع گزارش‌ساز را قبل از تولید کد مشخص کن.
+3. [Modules and Imports](python/week-03/day-03.qmd) — **طرح اولیه.** منطق گزارش و اجرای برنامه را در فایل‌های جدا و با نمونهٔ محلی تست کن.
+4. [Exceptions and Error Handling](python/week-03/day-04.qmd) — **طرح اولیه.** روی ورودی خراب، خطای قابل فهم بده؛ خطا را «آفلاین» حساب نکن.
+5. [Writing Readable and Testable Code](python/week-03/day-05.qmd) — **طرح اولیه.** برای یک تابع کوچک نام، شرط و آزمونِ قابل خواندن بنویس.
+
+### هفتهٔ 4: Working with Data
+
+1. [Reading and Writing Text Files](python/week-04/day-01.qmd) — **طرح اولیه.** متن گزارش نمونه را از فایل محلی بخوان؛ فایل اصلی را دست نزن.
+2. [JSON Data Processing](python/week-04/day-02.qmd) — **طرح اولیه.** خروجی JSON تاریخ‌دار و قابل‌خواندن را با رکورد ناقص بررسی کن.
+3. [CSV Data Processing](python/week-04/day-03.qmd) — **طرح اولیه.** از همان داده خروجی CSV بساز و ترتیب ستون‌ها را تست کن.
+4. [Regular Expressions](python/week-04/day-04.qmd) — **طرح اولیه.** یک الگوی محدود را فقط روی خروجی نمونه تست کن؛ مواردی که نمی‌گیرد را ثبت کن.
+5. [Pathlib and Filesystem Automation](python/week-04/day-05.qmd) — **طرح اولیه.** مسیر ورودی و خروجی را جدا و نوشتن را به پوشهٔ تمرین محدود کن.
+
+### هفتهٔ 5: Network Programming
+
+1. [IP Address Handling with ipaddress](python/week-05/day-01.qmd) — **طرح اولیه.** نشانی موجود در رکورد را بدون اتصال شبکه اعتبارسنجی کن.
+2. [DNS Lookups with Python](python/week-05/day-02.qmd) — **طرح اولیه.** پاسخ موفق و نبود پاسخ DNS را فقط در محیط مجاز و در صورت نبود محیط با دادهٔ ضبط‌شده یا ساختگی تفکیک کن.
+3. [TCP Client and Server Basics](python/week-05/day-03.qmd) — **طرح اولیه.** اتصال را فقط به سرویس محلی از قبل تعریف‌شده بسنج؛ موفقیت TCP را برابر سلامت برنامه ندان.
+4. [HTTP Requests and REST APIs](python/week-05/day-04.qmd) — **طرح اولیه.** پاسخ HTTP یک سرویس محلی را به‌عنوان نتیجه‌ای جدا از TCP تحلیل کن.
+5. [Timeouts, Retries and Network Errors](python/week-05/day-05.qmd) — **طرح اولیه.** مهلت محدود و رفتار قابل‌تکرار برای شکست تعریف کن؛ علتِ تأییدنشده نساز.
+
+### هفتهٔ 6: Engineering Python
+
+1. [Virtual Environments and pip](python/week-06/day-01.qmd) — **طرح اولیه.** محیط ایزوله برای اجرای تمرین و تست‌ها ثبت کن.
+2. [Dependency and Project Management](python/week-06/day-02.qmd) — **طرح اولیه.** روش نصب و وابستگی‌های قابل‌بازتولید را مستند کن.
+3. [Logging and Structured Diagnostics](python/week-06/day-03.qmd) — **طرح اولیه.** زمان، نوع آزمون و نتیجه را بدون اطلاعات خصوصی ثبت کن.
+4. [Unit Testing with pytest](python/week-06/day-04.qmd) — **طرح اولیه.** موفقیت، شکست، timeout و دادهٔ خراب را بدون شبکهٔ واقعی تست کن.
+5. [Type Hints and Code Quality](python/week-06/day-05.qmd) — **طرح اولیه.** نوع داده را مستند کن ولی به جای اعتبارسنجی ورودی به آن تکیه نکن.
+
+### هفتهٔ 7: Data Models and Automation
+
+1. [Dataclasses and Structured Inventory](python/week-07/day-01.qmd) — **طرح اولیه.** مدل مشاهدات را از مدل دستگاه و نتیجهٔ آزمون جدا کن.
+2. [Parsing Command Output](python/week-07/day-02.qmd) — **طرح اولیه.** فقط خروجی نمونه را بخوان و با تغییر یک ستون تست کن.
+3. [Configuration Data Validation](python/week-07/day-03.qmd) — **طرح اولیه.** ورودی ناقص یا خارج از محدودهٔ آزمایشگاه را صریح رد کن.
+4. [Concurrent Tasks and Thread Pools](python/week-07/day-04.qmd) — **طرح اولیه.** هم‌زمانی محدود را ابتدا با تابع ساختگی تست کن؛ ترتیب گزارش را قابل پیش‌بینی نگه دار.
+5. [Safe Automation Patterns](python/week-07/day-05.qmd) — **طرح اولیه.** محدودهٔ مجاز و توقف امن را با یک آزمون منفی ثابت کن.
+
+### هفتهٔ 8: Python Network Project
+
+1. [Build a Network Inventory CLI](python/week-08/day-01.qmd) — **طرح اولیه.** نسخهٔ خط فرمان برای خواندن مشاهدات نمونه و خطای ورودی بساز.
+2. [Add Reachability Checks](python/week-08/day-02.qmd) — **طرح اولیه.** چک‌های فقط خواندنی برای یک مقصد مجاز، با مهلت و نتیجهٔ مستقل اضافه کن.
+3. [Export JSON and CSV Reports](python/week-08/day-03.qmd) — **طرح اولیه.** خروجی‌های قابل مقایسه با نمایش صریح unknown تولید کن.
+4. [Add Tests and Logging](python/week-08/day-04.qmd) — **طرح اولیه.** تست‌های مستقل از شبکه، لاگ بدون راز و روش بازتولید اضافه کن.
+5. [Python Network Tool Practical Assessment](python/week-08/day-05.qmd) — **طرح اولیه.** با ورودی تازه و بدون پاسخ آماده گزارش را دفاع کن؛ README و خلاصهٔ انگلیسی بده.
+
+:::
