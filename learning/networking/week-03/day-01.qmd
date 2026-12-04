@@ -2,7 +2,10 @@
 title: "Routing Tables and Next-Hop Logic"
 subtitle: "Networking Fundamentals | Week 3 | Day 1"
 ---
-::: {.persian}
+````{=html}
+<style>#quarto-document-content { direction: rtl; text-align: right; } #quarto-document-content pre { direction: ltr; text-align: left; } #quarto-margin-sidebar nav { direction: rtl; text-align: right; }</style>
+````
+
 # Routing Tables and Next-Hop Logic
 
 ::: {.nf-outcome}
@@ -126,7 +129,8 @@ Get-NetRoute -AddressFamily IPv4 |
 4. خروجی زیر را اجرا کن و فقط سه hop اول را تحلیل کن:
 
 ```powershell
-tracert -d 1.1.1.1
+# نمونهٔ نحو؛ فقط با IP واقعیِ مقصد آزمایشگاهِ مجاز اجرا می‌شود
+# tracert -d APPROVED_LAB_IP
 ```
 
 گزینهٔ `-d` نام‌ها را resolve نمی‌کند تا DNS نتیجه را شلوغ نکند. اولین hop اغلب gateway است؛ اگر پاسخ نداد، فوراً نتیجه نگیر که route غلط است: firewall یا سیاست ICMP نیز ممکن است پاسخ را پنهان کند.
@@ -160,11 +164,186 @@ tracert -d 1.1.1.1
 - [ ] می‌دانم «route وجود دارد» با «مسیر رفت و برگشت سالم است» فرق دارد.
 - [ ] خروجی route table را همراه زمان و نام رابط در گزارش ثبت کرده‌ام.
 
-در گزارش ۱۵۰ تا ۲۵۰ کلمه‌ای خود، default route سیستم، subnet متصل و برداشتت از اولین hop `tracert` را بنویس. هیچ IP عمومی یا اطلاعات حساس سازمانی را منتشر نکن.
+در گزارش ۱۵۰ تا ۲۵۰ کلمه‌ای خود، default route سیستم، subnet متصل و برداشتت از اولین hop در دادهٔ آزمایشگاه `tracert` را بنویس. هیچ IP عمومی یا اطلاعات حساس سازمانی را منتشر نکن.
+
+## آزمایش مسئله‌محور: از جدول به پیش‌بینی
+
+این داده ساختگی است. هیچ مقصدی را Ping نکن. فرض کن هر سه پیوند بالا هستند و هیچ سطر دیگری نداریم. ابتدا برای هر مقصد یک انتخاب بنویس، بعد دلیل را با پیشوند دقیق بررسی کن.
+
+| پیشوند | روتر بعدی | هزینهٔ نمایش‌داده‌شده |
+|---|---|---:|
+| `10.8.0.0/16` | `192.0.2.1` | 5 |
+| `10.8.20.0/24` | `192.0.2.2` | 50 |
+| `0.0.0.0/0` | `192.0.2.254` | 1 |
+
+مقصدها: `10.8.20.14`، `10.8.21.14`، `198.51.100.10`. یک سطر شاهد کافی است: «برای مقصد اول، /24 دقیق‌ترین سطر است؛ بنابراین روتر بعدی 192.0.2.2 خواهد بود؛ جدول نمی‌گوید سرویس روشن است.» اکنون خروجی دو مقصد دیگر را با همین قالب بساز.
+
+**تغییر تازه:** فرض کن سطر /24 حذف شود ولی /16 دست‌نخورده بماند. مقصد اول اکنون از کدام راه می‌رود؟ اگر هیچ سطر دیگری تغییر نکرده باشد باید /16 انتخاب شود؛ عوض‌شدن مسیر را با خراب‌شدن سرویس یکی نگیر.
+
+در [Health Check](../../health-check.qmd) یک مشاهدهٔ جدا برای «مسیر ثبت‌شده» بنویس. نتیجهٔ مسیر، DNS و سرویس را در یک سطر ادغام نکن.
+
 
 ## منابع
 
 - [RFC 1812 — Requirements for IPv4 Routers](https://www.rfc-editor.org/rfc/rfc1812)
 - [Microsoft: Get-NetRoute](https://learn.microsoft.com/powershell/module/nettcpip/get-netroute)
 - [RFC 4632 — CIDR](https://www.rfc-editor.org/rfc/rfc4632)
-:::
+
+````{=html}
+<section class="nf-quiz" data-nf-quiz aria-labelledby="nf-quiz-week03-day01-title">
+  <div class="nf-quiz-header">
+    <div>
+      <div class="nf-quiz-eyebrow">NETFLEET / KNOWLEDGE CHECK</div>
+      <h2 id="nf-quiz-week03-day01-title">آزمون تعاملی مسیریابی · جلسه 01</h2>
+    </div>
+    <div class="nf-quiz-stats">
+      <div class="nf-quiz-stat">امتیاز: <strong data-score>0</strong></div>
+    </div>
+  </div>
+
+  <div class="nf-quiz-progress" role="progressbar"
+       aria-label="پیشرفت آزمون"
+       aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+    <div class="nf-quiz-progress-bar" data-progress></div>
+  </div>
+
+  <div class="nf-quiz-progress-label" data-progress-text></div>
+
+  <div data-content>
+    <h3 class="nf-quiz-question" data-question></h3>
+    <div class="nf-quiz-options" data-options></div>
+    <div class="nf-quiz-feedback" data-feedback aria-live="polite"></div>
+    <div class="nf-quiz-actions">
+      <button class="nf-quiz-primary" type="button" data-next hidden>
+        سؤال بعدی
+      </button>
+    </div>
+  </div>
+
+  <div class="nf-quiz-result" data-result hidden aria-live="polite">
+    <div class="nf-quiz-eyebrow">ASSESSMENT COMPLETE</div>
+    <h3>نتیجه آزمون</h3>
+    <div class="nf-quiz-result-score" data-final-score></div>
+    <div class="nf-quiz-result-score" data-percentage></div>
+    <p data-result-message></p>
+    <button class="nf-quiz-primary" type="button" data-restart>
+      تلاش مجدد
+    </button>
+  </div>
+
+  <script type="application/json" data-quiz-questions>
+[
+  {
+    "question": "جدول مسیر چه تصمیمی را ممکن می‌کند؟",
+    "options": [
+      "انتخاب برنامهٔ وب",
+      "پیدا کردن لینک خروجی یا روتر بعدی",
+      "پیدا کردن معناى نام DNS",
+      "ثبت رمز وای‌فای"
+    ],
+    "answer": 1,
+    "explanation": "هر سطر مسیر تعیین می‌کند برای مقصدی در یک بازهٔ IP، بسته از کدام رابط یا به کدام Next Hop برود."
+  },
+  {
+    "question": "سطرهای 10.1.0.0/16 و 10.1.2.0/24 هر دو برای 10.1.2.7 جورند؛ کدام اولویت دارد؟",
+    "options": [
+      "مسیر /24",
+      "مسیر /16",
+      "همیشه سطر اول",
+      "همیشه مسیر پیش‌فرض"
+    ],
+    "answer": 0,
+    "explanation": "/24 بازهٔ کوچک‌تر و پیشوند دقیق‌تر است؛ معیار هزینه قبل از مقایسهٔ طول پیشوند نیست."
+  },
+  {
+    "question": "وقتی مقصد داخل شبکهٔ متصل است، Next Hop معمولاً چه کسی است؟",
+    "options": [
+      "همیشه روتر پیش‌فرض",
+      "DNS Resolver",
+      "خود دستگاه مقصد روی همان پیوند",
+      "اولین سرور HTTP"
+    ],
+    "answer": 2,
+    "explanation": "برای مقصد on-link نیازی به ارسال به روتر واسط نیست؛ بسته در فریمی برای مقصد محلی حمل می‌شود."
+  },
+  {
+    "question": "در یک شبکهٔ اترنت، برای مقصد خارج از subnet معمولاً MAC مقصد در نخستین فریم متعلق به چیست؟",
+    "options": [
+      "سرور نهایی",
+      "سوئیچ مرکزی",
+      "رابط فرستنده",
+      "دروازهٔ بعدی"
+    ],
+    "answer": 3,
+    "explanation": "فریم فقط برای پیوند محلی است. IP مقصدِ بسته همچنان مقصد نهایی است."
+  },
+  {
+    "question": "کدام سطر برای مقصدی است که هیچ مسیر دقیق‌تری ندارد؟",
+    "options": [
+      "0.0.0.0/0",
+      "127.0.0.1/32",
+      "شبکهٔ محلی /24",
+      "هر route با metric کوچک‌تر"
+    ],
+    "answer": 0,
+    "explanation": "پیشوند /0 با همهٔ آدرس‌های IPv4 تطبیق دارد ولی هر مسیر دقیق‌تر بر آن مقدم است."
+  },
+  {
+    "question": "در بررسی مسیر دو سطر با پیشوند دقیقاً یکسان می‌بینی. چه می‌کنی؟",
+    "options": [
+      "فرض می‌کنی سطر اول بهتر است",
+      "به رفتار تجهیز و هزینهٔ مؤثر مسیر/رابط نگاه می‌کنی",
+      "همیشه آدرس بزرگ‌تر را برمی‌داری",
+      "طول /0 را به /24 تغییر می‌دهی"
+    ],
+    "answer": 1,
+    "explanation": "معیارهای بعد از پیشوند به سامانه بستگی دارند. ویندوز می‌تواند هزینهٔ رابط را هم در نظر بگیرد."
+  },
+  {
+    "question": "Get-NetRoute چه چیزی را مستقیماً نشان می‌دهد؟",
+    "options": [
+      "بازبودن برنامهٔ مقصد",
+      "قابل اعتماد بودن DNS",
+      "سطرهای جدول مسیر سیستم",
+      "کل مسیر برگشت شبکه"
+    ],
+    "answer": 2,
+    "explanation": "جدول محلی فقط مسیرهای ثبت‌شدهٔ همان سیستم را نشان می‌دهد؛ سلامت مقصد یا مسیر برگشت نتیجهٔ مستقیم آن نیست."
+  },
+  {
+    "question": "چرا MAC مقصد می‌تواند در روتر بعدی عوض شود؟",
+    "options": [
+      "هر پیوند فریم مخصوص خودش را دارد",
+      "DNS MAC را عوض می‌کند",
+      "اختلاف پورت TCP",
+      "آدرس IP همیشه عوض می‌شود"
+    ],
+    "answer": 0,
+    "explanation": "روتر فریم ورودی را کنار می‌گذارد و برای پیوند خروجی فریم تازه می‌سازد."
+  },
+  {
+    "question": "پاسخ یک hop در tracert نیامده ولی hop بعدی پاسخ داده؛ نتیجهٔ درست چیست؟",
+    "options": [
+      "آن روتر قطع است",
+      "مقصد حتماً قطع است",
+      "شبکه DNS ندارد",
+      "نبود پاسخ برای همان hop به‌تنهایی قطع ارتباط را ثابت نمی‌کند"
+    ],
+    "answer": 3,
+    "explanation": "ممکن است پیام ICMP آن گام فیلتر شده یا کم‌اولویت باشد. پاسخ گام بعدی شاهد ادامهٔ دسترسی است."
+  },
+  {
+    "question": "اگر مسیر /24 در مثال حذف شود و /16 باقی بماند، پیش‌بینی مناسب چیست؟",
+    "options": [
+      "بسته همیشه دور انداخته می‌شود",
+      "مسیر /16 انتخاب می‌شود اگر دقیق‌تر دیگری نباشد",
+      "همان Next Hop قبلی حتماً باقی است",
+      "آدرس مقصد عوض می‌شود"
+    ],
+    "answer": 1,
+    "explanation": "بعد از حذف مسیر دقیق، طولانی‌ترین پیشوند از مسیرهای باقی‌مانده انتخاب می‌شود."
+  }
+]
+  </script>
+</section>
+````

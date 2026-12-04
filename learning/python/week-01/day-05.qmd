@@ -1,982 +1,133 @@
 ---
 title: "ورودی، خروجی و تبدیل نوع"
 subtitle: "Python for Network Engineers | Week 1 | Day 5"
+description: "ساخت گزارش قابل بازتولید از دادهٔ ساختگی برای پایان هفتهٔ پایتون"
+toc: true
 ---
-::: {.persian}
-# ورودی، خروجی و تبدیل نوع
 
-::: {.nf-outcome}
-**پروژهٔ Day 5:** Inventory Health Reporter را به‌عنوان یک ابزار غیرمخرب طراحی، test و review کن. خروجی آن report است، نه تغییر شبکه.
-:::
-## پروژهٔ کوچک: Inventory Health Reporter
-
-### معیارهای پذیرش
-
-| معیار | evidence |
-|---|---|
-| total input | count همهٔ itemها |
-| valid input | count recordهای contract-compliant |
-| offline report | فقط status offline معتبر |
-| invalid report | record + reason |
-| no side effect | network/file/device operation ندارد |
-| tests | normal, empty, invalid, offline |
-
-## معماری
-
-```text
-raw inventory
-  → normalize_device
-  → validate_device
-  → build_report
-  → format_report
-  → human review
+```{=html}
+<style>
+#quarto-document-content { direction: rtl; text-align: right; }
+#quarto-document-content pre { direction: ltr; text-align: left; }
+#quarto-margin-sidebar nav { direction: rtl; text-align: right; }
+</style>
 ```
 
-## پیاده‌سازی مرجع: کامل و ایمن
+## مسئله: گزارشی که بتوانی از آن دفاع کنی
 
-این نسخه عمداً کوچک است و dependency خارجی ندارد. آن را فقط با data ساختگی بخوان، test کن و تغییر بده.
+در پایان هفته، همکار نسخهٔ دیگری از گزارش را باز می‌کند و می‌پرسد چرا با کم‌شدن یک ردیف DNS همچنان «پایان مهلت DNS» می‌بیند. ابزار نباید پیام دیروز را بازتولید کند؛ باید فقط براساس ورودی فعلی گزارش بدهد. امروز روی **Inventory Health Reporter** کار می‌کنیم، بدون اتصال شبکه، دسترسی به تجهیزات، خواندن فایل واقعی یا تغییر تنظیمات.
+
+**پیش‌نیاز:** [قرارداد داده](day-02.qmd)، [قالب‌بندی](day-03.qmd)، و [قانون دسته‌بندی](day-04.qmd). در پایان بتوانی نوع ورودی یک برنامه را تشخیص بدهی، تبدیل نامعتبر را مدیریت کنی و گزارش را با ورودی تازه راستی‌آزمایی کنی.
+
+## ورودی متن است؛ معنی را قرارداد تعیین می‌کند
+
+**Input (اینپوت؛ ورودی)** چیزی است که برنامه دریافت می‌کند؛ **Output (آوتپوت؛ خروجی)** چیزی است که تولید می‌کند. تابع `input()` نوشتهٔ کاربر را به‌صورت `str` برمی‌گرداند؛ `print()` نمایش می‌دهد، و `return` مقدار را به جای فراخوانی پس می‌دهد تا بتوان دوباره آن را پردازش یا تست کرد.
+
+**Type Conversion (تایپ کان‌وِرژِن؛ تبدیل نوع)** یعنی مثلاً از متنی که شکل یک عدد را دارد، عدد بسازیم. «مدت مهلت به میلی‌ثانیه» در این مثال باید عدد صحیح مثبت باشد. این نمونه تعاملی نیست تا بتوانی همان ورودی‌ها را هر بار تکرار کنی.
 
 ```python
-ALLOWED_STATUSES = {
-    "online",
-    "offline",
-    "unknown",
-}
+def parse_timeout_ms(text):
+    if not isinstance(text, str):
+        return None
+    try:
+        milliseconds = int(text)
+    except ValueError:
+        return None
+    return milliseconds if milliseconds > 0 else None
 
 
-def normalize_text(value):
-    if not isinstance(value, str):
-        return value
+assert parse_timeout_ms(" 250 ") == 250
+assert parse_timeout_ms("0") is None
+assert parse_timeout_ms("2.5") is None
+assert parse_timeout_ms("250ms") is None
+assert parse_timeout_ms(None) is None
+print("Timeout input checks passed.")
+```
 
-    return value.strip().lower()
+`try` بخش قابل خطا را اجرا می‌کند و `except ValueError` فقط خطایی را می‌گیرد که این تبدیلِ متن نامعتبر می‌تواند بدهد. خروجی `None` در این قرارداد «ورودی رد شد» است، نه صفر میلی‌ثانیه یا اجرای پیش‌فرض. این تبدیل صرفاً تمرین مستقل است و برنامهٔ این جلسه هیچ مهلت شبکه‌ای را واقعاً اعمال نمی‌کند.
 
+## آزمایشگاه: یک گزارش، فقط با دادهٔ همان اجرا
 
-def normalize_device(raw_device):
-    if not isinstance(raw_device, dict):
-        return raw_device
+ورودی فهرست مشاهدات است؛ هر سطر باید `check` و `result` متنی داشته باشد. شناسهٔ وضعیت به یک شکل نوشته می‌شود؛ مقدار داخل مجموعهٔ مجاز بررسی می‌شود؛ نامِ مشاهده از متن ورودی نگه داشته می‌شود. `unknown` معتبر است، ولی مقدار موجودنباشد نامعتبر است. برای خروجی، شمارش و جزئیات را از قالب نمایش جدا کن. شمارهٔ ردیف برای پیدا کردن شاهد است، نه شناسهٔ دستگاه. قرارداد `name/status` روز ۲ دربارهٔ موجودی دستگاه بود؛ امروز `check/result` دربارهٔ مشاهدات آزمون است و لازم نیست `role` یا `management_ip` داشته باشد. وضعیت تعمیر و نگه‌داری (`maintenance`) و پنهان‌کردن هشدار در این مرحله پیاده‌سازی نمی‌شوند؛ اگر بعداً اضافه شوند، دلیل جدا لازم دارند و به‌عنوان سلامت طبقه‌بندی نمی‌شوند.
 
-    normalized = raw_device.copy()
-    normalized["name"] = normalize_text(
-        normalized.get("name")
-    )
-    normalized["status"] = normalize_text(
-        normalized.get("status")
-    )
-    return normalized
+```python
+ALLOWED_RESULTS = ("pass", "fail", "timeout", "unknown")
 
-
-def validate_device(device):
-    if not isinstance(device, dict):
-        return False, "record is not a dictionary"
-
-    name = device.get("name")
-    if not isinstance(name, str) or not name:
-        return False, "missing or empty name"
-
-    status = device.get("status")
-    if not isinstance(status, str):
-        return False, "status must be text"
-
-    if status not in ALLOWED_STATUSES:
-        return False, "status is not in the allowed vocabulary"
-
-    maintenance = device.get("maintenance", False)
-    if not isinstance(maintenance, bool):
-        return False, "maintenance must be Boolean when provided"
-
-    return True, "valid"
-
-
-def classify_device(device):
-    is_valid, reason = validate_device(device)
-    if not is_valid:
-        return "invalid", reason
-
-    if device.get("maintenance") is True:
-        return "suppressed", "maintenance is explicitly enabled"
-
-    if device["status"] == "offline":
-        return "attention", "validated offline status"
-
-    if device["status"] == "unknown":
-        return "unknown", "source status is unknown"
-
-    return "normal", "validated online status"
-
-
-def build_report(raw_devices):
-    report = {
-        "received_records": len(raw_devices),
-        "valid_records": 0,
-        "invalid_records": [],
-        "attention_names": [],
-        "suppressed_names": [],
-        "unknown_names": [],
-        "normal_names": [],
-    }
-
-    for index, raw_device in enumerate(raw_devices):
-        device = normalize_device(raw_device)
-        bucket, reason = classify_device(device)
-
-        if bucket == "invalid":
-            report["invalid_records"].append(
-                {"index": index, "reason": reason}
-            )
+def build_report(observations):
+    counts = dict.fromkeys(ALLOWED_RESULTS, 0)
+    counts["invalid"] = 0
+    details = []
+    for row_number, record in enumerate(observations, start=1):
+        if not isinstance(record, dict):
+            counts["invalid"] += 1
+            details.append(f"row {row_number}: expected a dictionary")
             continue
+        check = record.get("check")
+        result = record.get("result")
+        if not isinstance(check, str) or not check.strip():
+            counts["invalid"] += 1
+            details.append(f"row {row_number}: missing check name")
+            continue
+        if not isinstance(result, str) or result.strip().lower() not in ALLOWED_RESULTS:
+            counts["invalid"] += 1
+            details.append(f"row {row_number}: missing or unsupported result")
+            continue
+        normalized_result = result.strip().lower()
+        counts[normalized_result] += 1
+        details.append(f"{check.strip()}: {normalized_result}")
+    return counts, details
 
-        report["valid_records"] += 1
-        report[f"{bucket}_names"].append(
-            device["name"]
-        )
 
-    return report
-
-
-def format_report(report):
-    lines = [
-        "Inventory Health Reporter",
-        f"received: {report['received_records']}",
-        f"valid: {report['valid_records']}",
-        f"attention: {', '.join(report['attention_names']) or 'none'}",
-        f"suppressed: {', '.join(report['suppressed_names']) or 'none'}",
-        f"unknown: {', '.join(report['unknown_names']) or 'none'}",
-        f"invalid: {len(report['invalid_records'])}",
-        "limitation: sample status is not live telemetry",
-    ]
-
-    return "\n".join(lines)
+sample = [
+    {"check": "gateway", "result": "pass"},
+    {"check": "dns", "result": "timeout"},
+    {"check": "service", "result": "unknown"},
+    {"check": "local_ip"},
+]
+counts, details = build_report(sample)
+assert counts == {"pass": 1, "fail": 0, "timeout": 1, "unknown": 1, "invalid": 1}
+assert len(details) == len(sample) == sum(counts.values())
+assert build_report([])[0]["unknown"] == 0
+assert build_report([None])[0]["invalid"] == 1
+revised = [sample[0], sample[2], sample[3]]
+new_counts, new_details = build_report(revised)
+assert new_counts["timeout"] == 0
+assert all(not line.startswith("dns:") for line in new_details)
+assert sample[1] == {"check": "dns", "result": "timeout"}
+print(counts)
+for line in details:
+    print(line)
 ```
 
-### راهنمای خواندن code
+`enumerate` در هر دور شماره و سطر را می‌دهد. `continue` همان سطر را تمام می‌کند تا یک سطر نامعتبر دوباره شناخته نشود. دو خروجی تابع، شمارش‌ها و جزئیات‌اند؛ قالبِ چاپ بعد از تست می‌آید. اول خروجی را بنویس، بعد اجرا کن. انتظار: `pass=1`، `fail=0`، `timeout=1`، `unknown=1`، `invalid=1` و چهار خط جزئیات، از جمله دلیل دادهٔ گمشده. خروجی تغییر‌یافته باید پایان مهلت DNS و خط آن را از دست بدهد، نه دادهٔ اصلی را.
 
-- normalize_device یک copy از dictionary می‌سازد؛ نمونهٔ raw تغییر نمی‌کند.
-- validate_device evidence اعتبار و reason صریح برمی‌گرداند.
-- classify_device اولویت policy را روشن می‌کند: invalid، maintenance، offline، unknown و normal.
-- build_report data را aggregate می‌کند و print انجام نمی‌دهد.
-- format_report فقط report آماده را نمایش می‌دهد و چیزی را دوباره classify نمی‌کند.
+## انتقال مهارت: یک خرابی ناشناخته
 
-### invariantهایی که باید test شوند
+همکار بعد از وارد کردن یک ردیف جدید می‌گوید تعداد سطرهای معتبر از جمع دسته‌ها بیشتر شده است. جواب آماده به او نده. کوچک‌ترین دادهٔ تکرارپذیر را پیدا کن، قبل از کمک AI به‌صورت دستی دسته‌ها را بشمار و تستی بنویس که خطای دوباره‌شماری را نشان دهد. بعد کد پیشنهادی را بخوان: کدام مسیر بررسی ناقص است؟ نتیجهٔ خودت و محدودیت را در گزارش بنویس. [تمرین Health Check](../../health-check.qmd).
 
-1. received_records برابر تعداد itemهای ورودی است.
-2. valid_records به‌اضافهٔ تعداد recordهای invalid برابر received_records است.
-3. هر record معتبر دقیقاً در یک name list دیده می‌شود.
-4. recordهای invalid یک index و reason دارند.
-5. formatter خود report را mutate نمی‌کند.
+## تحویل و نمونه‌کار
 
+یک README کوتاه با «مسئله، فرمان اجرای محلی، دادهٔ ساختگی، انتظار، مشاهده، تست ناموفق و اصلاح، و محدودیت» تحویل بده. خلاصهٔ انگلیسی‌ات می‌تواند روشن کند که ابزار **offline data only** است. نه IP و خروجی واقعی شبکه، نه گذرواژه، نه لاگ خصوصی در نمونه‌کار. اگر تستی فقط اجرای بدون خطا را ثابت می‌کند، یک انتظار دقیق رفتاری اضافه کن.
 
-## تابع main
+## منابع رسمی
 
-```python
-def main():
-    raw_devices = [
-        {"name": "core-sw-01", "role": "switch", "status": "online", "management_ip": "192.0.2.10"},
-        {"name": "branch-rtr-01", "role": "router", "status": "offline", "management_ip": "192.0.2.20"},
-        {"name": "bad-device", "role": "router"},
-    ]
+- [ورودی و خروجی در پایتون](https://docs.python.org/3/tutorial/inputoutput.html)
+- [تابع‌های داخلی input و int](https://docs.python.org/3/library/functions.html#input)
+- [مدیریت استثناها](https://docs.python.org/3/tutorial/errors.html#handling-exceptions)
+- [آموزش حلقه و کنترل جریان](https://docs.python.org/3/tutorial/controlflow.html)
 
-    report = build_report(raw_devices)
-    print(format_report(report))
+**بعدی:** [فهرست هفتهٔ دوم](../week-02/index.qmd).
 
+## آزمون تعاملی
 
-if __name__ == "__main__":
-    main()
+```{=html}
+<section class="nf-quiz" data-nf-quiz aria-label="آزمون اختصاصی روز 5">
+  <div class="nf-quiz-header"><div><div class="nf-quiz-eyebrow">NETFLEET / KNOWLEDGE CHECK</div><h3>آزمون پایان جلسه</h3></div><div class="nf-quiz-stats">امتیاز: <strong data-score>0</strong></div></div>
+  <div class="nf-quiz-progress" role="progressbar" aria-label="پیشرفت آزمون" aria-valuemin="0" aria-valuemax="100"><div class="nf-quiz-progress-bar" data-progress></div></div><div class="nf-quiz-progress-label" data-progress-text></div>
+  <div data-content><h3 class="nf-quiz-question" data-question></h3><div class="nf-quiz-options" data-options></div><div class="nf-quiz-feedback" data-feedback aria-live="polite"></div><div class="nf-quiz-actions"><button class="nf-quiz-primary" type="button" data-next hidden>سؤال بعدی</button></div></div>
+  <div class="nf-quiz-result" data-result hidden aria-live="polite"><div class="nf-quiz-eyebrow">ASSESSMENT COMPLETE</div><h3>نتیجه آزمون</h3><div class="nf-quiz-result-score" data-final-score></div><div class="nf-quiz-result-score" data-percentage></div><p data-result-message></p><button class="nf-quiz-primary" type="button" data-restart>تلاش مجدد</button></div>
+  <script type="application/json" data-quiz-questions>
+[{"question":"`input()` نوشتهٔ ۲۵۰ را به چه نوعی می‌دهد؟","options":["dict","str","int","bool"],"answer":1,"explanation":"خواندن ورودی از کاربر خودکار به عدد تبدیل نمی‌کند."},{"question":"`parse_timeout_ms(\"250ms\")` چه می‌دهد؟","options":["None","250","0","True"],"answer":0,"explanation":"متن دارای واحد به شکل عدد صحیح نیست."},{"question":"چرا `parse_timeout_ms(\"0\")` در این قرارداد رد می‌شود؟","options":["چون ۰ نوع متنی نیست","چون int همیشه خطا دارد","چون صفر به شبکه وصل نمی‌شود","مدت باید مثبت باشد"],"answer":3,"explanation":"تبدیل ممکن است موفق باشد، اما اعتبارسنجی دامنه جداست."},{"question":"کدام خروجی برای بازتست ساده‌تر است؟","options":["تصویر صفحهٔ چاپ","نام برنامه","مقداری که تابع return کند","رنگ متن ترمینال"],"answer":2,"explanation":"مقدار برگشتی را می‌توان مستقیم مقایسه کرد."},{"question":"در گزارش نمونه تعداد timeout چقدر است؟","options":["چهار","یک","صفر","دو"],"answer":1,"explanation":"فقط سطر DNS نتیجهٔ timeout دارد."},{"question":"سطر local_ip بدون result چه دسته‌ای دارد؟","options":["invalid","unknown","timeout","pass"],"answer":0,"explanation":"فیلد اجباری غایب است؛ نامعلوم باید صریح ثبت شود."},{"question":"اگر سطر DNS حذف شود چه باید رخ دهد؟","options":["نتیجهٔ قبلی باقی بماند","همهٔ نتایج unknown شوند","تعداد بیشتر شود","شمار timeout صفر شود و خط DNS نباشد"],"answer":3,"explanation":"تابع فقط براساس ورودی همان اجرا گزارش می‌سازد."},{"question":"چه رابطه‌ای دوباره‌شماری را در نمونه پیدا می‌کند؟","options":["شمار معتبر از کل بیشتر باشد","خروجی حتماً انگلیسی باشد","جمع شمار دسته‌ها و تعداد سطرها برابر باشند","مجموع همیشه ۱ باشد"],"answer":2,"explanation":"همهٔ ردیف‌ها دقیقاً یک‌بار در شمار دسته‌ها می‌آیند؛ سایر تست‌ها دسته‌بندی را می‌سنجند."},{"question":"`continue` بعد از ثبت نامعتبر چه کاری دارد؟","options":["نتیجه را معتبر می‌کند","می‌رود سراغ سطر بعدی","تمام برنامه را متوقف می‌کند","دوباره همان را می‌شمارد"],"answer":1,"explanation":"محاسبهٔ بقیهٔ مرحله‌ها برای همان سطر انجام نمی‌شود."},{"question":"در نمونه‌کار عمومی چه داده‌ای مناسب است؟","options":["ورودی کاملاً ساختگی با روش بازتولید","رمز دستگاه واقعی","لاگ خصوصی تیم","آدرس داخلی واقعی"],"answer":0,"explanation":"نمونه باید بازتولیدپذیر باشد بدون افشای جزئیات خصوصی."}]
+  </script>
+</section>
 ```
-
-## تعریف پایان کار
-
-- [ ] contract مکتوب است.
-- [ ] input ساختگی و غیرحساس است.
-- [ ] normal/empty/invalid testها وجود دارند.
-- [ ] AI code line-by-line review شده است.
-- [ ] report limitationها را پنهان نمی‌کند.
-- [ ] code هیچ تغییر production انجام نمی‌دهد.
-
-## testهای پروژه
-
-```python
-def test_empty_inventory():
-    report = build_report([])
-    assert report["received_records"] == 0
-
-
-def test_offline_is_reported_once():
-    report = build_report([
-        {"name": "r1", "role": "router", "status": "offline", "management_ip": "192.0.2.1"}
-    ])
-    assert report["attention_names"] == ["r1"]
-
-
-def test_invalid_is_visible():
-    report = build_report([{"name": "r1"}])
-    assert len(report["invalid_records"]) == 1
-```
-
-## قرارداد README
-
-هدف: گزارش کیفیت inventory نمونه.
-
-Input: list of device dictionaries.
-
-Output: report dictionary و text قابل خواندن.
-
-Safety: بدون device access، credential، network call یا تغییر file.
-
-Limitations: statusها telemetry واقعی نیستند؛ IPv4 validation کامل نیست.
-
-## prompt بازبینی AI
-
-```text
-این mini project را review کن. ابتدا acceptance criteria را با code مقایسه کن.
-هر assumption را فهرست کن. Testهای missing را پیشنهاد بده.
-هیچ action production یا dependency خارجی اضافه نکن.
-```
-
-## پروژهٔ جمع‌بندی روز پنجم: گزارشی که بتوانی از آن دفاع کنی
-
-امروز هفتهٔ اول را به یک محصول کوچک و ایمن تبدیل می‌کنیم. موفقیت، بزرگ بودن program نیست؛ موفقیت program محدودی است که learner دیگر بتواند input، decision، test و limitation آن را توضیح دهد.
-
-### محدودهٔ پروژه
-
-Inventory Health Reporter recordهای ساختگیِ درون حافظه را می‌خواند و report ساختاریافته به‌همراه text خوانا برمی‌گرداند. credential، network request، file modification، subprocess یا device command ندارد.
-
-### نقشهٔ خروجی
-
-| مرحله | artifact | evidence تکمیل |
-|---|---|---|
-| Understand | problem statement و contract | بازبین محدوده را توضیح می‌دهد |
-| Design | functionها و data flow | هر function یک مسئولیت دارد |
-| Generate with AI | draft یا review محدود | learner هر line را می‌خواند و test می‌کند |
-| Explain | README و runbook | learner دیگر نمونهٔ ایمن را اجرا می‌کند |
-| Test | assertionهای کوچک | normal، empty، invalid و offline پاس می‌شوند |
-| Debug | diary entry | یک failure بازتولید و اصلاح می‌شود |
-
-## تعریف مسئله
-
-reporter فقط پاسخ می‌دهد: inventory ساختگی چه گفته و کدام recordها قابل اعتماد نیستند؟
-
-حد مهندسی: این ابزار device کشف نمی‌کند، با device ارتباط نمی‌گیرد، چیزی را تغییر نمی‌دهد و ادعای telemetry زنده ندارد.
-
-پیش از رفتن به مرحلهٔ بعد پاسخ بده:
-
-- چه evidenceای وارد این مرحله می‌شود؟
-- چه artifactی از آن خارج می‌شود؟
-- چه چیزی می‌تواند این مرحله را گمراه‌کننده کند؟
-- کدام test یا check بازبینی آن مشکل را می‌گیرد؟
-
-## معیار پذیرش
-
-معیار پذیرش رفتار قابل مشاهده است، نه خواستهٔ مبهمی مثل خوبش کن.
-
-حد مهندسی: هر معیار باید دست‌کم به یک test یا check بازبینی وصل شود.
-
-پیش از رفتن به مرحلهٔ بعد پاسخ بده:
-
-- چه evidenceای وارد این مرحله می‌شود؟
-- چه artifactی از آن خارج می‌شود؟
-- چه چیزی می‌تواند این مرحله را گمراه‌کننده کند؟
-- کدام test یا check بازبینی آن مشکل را می‌گیرد؟
-
-## قرارداد ورودی
-
-ورودی فهرستی از dictionaryهای شبیه device از یک منبع ساختگی است.
-
-حد مهندسی: منبع واقعی به provenance، تازگی، access control و بازبینی تغییر نیاز دارد.
-
-پیش از رفتن به مرحلهٔ بعد پاسخ بده:
-
-- چه evidenceای وارد این مرحله می‌شود؟
-- چه artifactی از آن خارج می‌شود؟
-- چه چیزی می‌تواند این مرحله را گمراه‌کننده کند؟
-- کدام test یا check بازبینی آن مشکل را می‌گیرد؟
-
-## نرمال‌سازی
-
-نرمال‌سازی تغییرهای ظاهری مجاز، مانند حذف فاصلهٔ دو سر نام، را صریح می‌کند.
-
-حد مهندسی: نباید برای evidence گم‌شده مقدار ساختگی بسازد.
-
-پیش از رفتن به مرحلهٔ بعد پاسخ بده:
-
-- چه evidenceای وارد این مرحله می‌شود؟
-- چه artifactی از آن خارج می‌شود؟
-- چه چیزی می‌تواند این مرحله را گمراه‌کننده کند؟
-- کدام test یا check بازبینی آن مشکل را می‌گیرد؟
-
-## اعتبارسنجی
-
-اعتبارسنجی مشخص می‌کند یک record صلاحیت نتیجه‌گیری دربارهٔ status را دارد یا نه.
-
-حد مهندسی: record نامعتبر همراه reason قابل‌مشاهده می‌ماند.
-
-پیش از رفتن به مرحلهٔ بعد پاسخ بده:
-
-- چه evidenceای وارد این مرحله می‌شود؟
-- چه artifactی از آن خارج می‌شود؟
-- چه چیزی می‌تواند این مرحله را گمراه‌کننده کند؟
-- کدام test یا check بازبینی آن مشکل را می‌گیرد؟
-
-## دسته‌بندی
-
-دسته‌بندی با policy مکتوب یک bucket امن انتخاب می‌کند.
-
-حد مهندسی: bucket یک تفسیر است، نه action فیزیکی.
-
-پیش از رفتن به مرحلهٔ بعد پاسخ بده:
-
-- چه evidenceای وارد این مرحله می‌شود؟
-- چه artifactی از آن خارج می‌شود؟
-- چه چیزی می‌تواند این مرحله را گمراه‌کننده کند؟
-- کدام test یا check بازبینی آن مشکل را می‌گیرد؟
-
-## تجمیع
-
-تجمیع count و list می‌سازد تا بازبین شکل کلی input را ببیند.
-
-حد مهندسی: countها باید invariantهای ساده را رعایت کنند.
-
-پیش از رفتن به مرحلهٔ بعد پاسخ بده:
-
-- چه evidenceای وارد این مرحله می‌شود؟
-- چه artifactی از آن خارج می‌شود؟
-- چه چیزی می‌تواند این مرحله را گمراه‌کننده کند؟
-- کدام test یا check بازبینی آن مشکل را می‌گیرد؟
-
-## قالب‌بندی
-
-قالب‌بندی dictionary گزارش را بدون تغییر معنا به text خوانا تبدیل می‌کند.
-
-حد مهندسی: bug نمایشی نباید factهای report را عوض کند.
-
-پیش از رفتن به مرحلهٔ بعد پاسخ بده:
-
-- چه evidenceای وارد این مرحله می‌شود؟
-- چه artifactی از آن خارج می‌شود؟
-- چه چیزی می‌تواند این مرحله را گمراه‌کننده کند؟
-- کدام test یا check بازبینی آن مشکل را می‌گیرد؟
-
-## آزمون
-
-testها رفتار وعده‌داده‌شده را برای input معمولی، خراب، خالی و مرزی حفظ می‌کنند.
-
-حد مهندسی: testهای passing فقط دربارهٔ caseهای پوشش‌داده‌شده evidence هستند.
-
-پیش از رفتن به مرحلهٔ بعد پاسخ بده:
-
-- چه evidenceای وارد این مرحله می‌شود؟
-- چه artifactی از آن خارج می‌شود؟
-- چه چیزی می‌تواند این مرحله را گمراه‌کننده کند؟
-- کدام test یا check بازبینی آن مشکل را می‌گیرد؟
-
-## راهنمای اجرا
-
-runbook به انسان می‌گوید چگونه اجرا، بررسی و متوقف کند.
-
-حد مهندسی: باید limitationها و مسیر escalation را بگوید.
-
-پیش از رفتن به مرحلهٔ بعد پاسخ بده:
-
-- چه evidenceای وارد این مرحله می‌شود؟
-- چه artifactی از آن خارج می‌شود؟
-- چه چیزی می‌تواند این مرحله را گمراه‌کننده کند؟
-- کدام test یا check بازبینی آن مشکل را می‌گیرد؟
-
-## بازبینی AI
-
-AI می‌تواند test پیشنهاد دهد، code را توضیح دهد و ابهام را پیدا کند.
-
-حد مهندسی: مالک قرارداد داده و تصمیم production، بازبین انسانی است.
-
-پیش از رفتن به مرحلهٔ بعد پاسخ بده:
-
-- چه evidenceای وارد این مرحله می‌شود؟
-- چه artifactی از آن خارج می‌شود؟
-- چه چیزی می‌تواند این مرحله را گمراه‌کننده کند؟
-- کدام test یا check بازبینی آن مشکل را می‌گیرد؟
-
-## تعریف پایان
-
-پایان یعنی معیارها، testها، مستندات و حدهای ایمنی حاضرند.
-
-حد مهندسی: به معنی آماده بودن برای automation تغییرات production نیست.
-
-پیش از رفتن به مرحلهٔ بعد پاسخ بده:
-
-- چه evidenceای وارد این مرحله می‌شود؟
-- چه artifactی از آن خارج می‌شود؟
-- چه چیزی می‌تواند این مرحله را گمراه‌کننده کند؟
-- کدام test یا check بازبینی آن مشکل را می‌گیرد؟
-
-## معماری مرجع
-
-جریان data عمداً کوچک است:
-
-raw records → normalize allowed text → validate contract → classify records → aggregate report → format for human review
-
-هر پیکان یک function boundary است. function باید data برگرداند، نه اینکه print کند یا state بیرونی را تغییر دهد. این جداسازی پیدا کردن علت failure را آسان‌تر می‌کند.
-
-## مسئولیت functionهای پیشنهادی
-
-| Function | مسئولیت | نباید انجام دهد |
-|---|---|---|
-| normalize_device | تغییر ظاهری مجاز | حدس زدن field گم‌شده |
-| validate_device | validity و reason را برگرداند | سالم دانستن device |
-| classify_device | انتخاب report bucket | ارتباط با device |
-| build_report | تجمیع count و nameها | پنهان کردن input نامعتبر |
-| format_report | نمایش fieldهای report | تغییر decisionها |
-| main | ساخت data نمونه | تبدیل شدن به business logic |
-
-## برنامهٔ ساخت: گام‌های کوچک
-
-1. سه record ساختگی بنویس: online، offline و invalid.
-2. پیش از code، report مورد انتظار را با زبان ساده بنویس.
-3. کوچک‌ترین contract تمایزدهندهٔ recordها را تعریف کن.
-4. فقط در صورت اجازهٔ contract نرمال‌سازی را پیاده کن.
-5. هر record را جدا validate و reason صریح برگردان.
-6. record معتبر را classify کن و unknown و suppressed را حفظ کن.
-7. countها را بدون تغییر source recordها aggregate کن.
-8. برای هر معیار پذیرش یک assertion بنویس.
-9. عمداً یک test را fail کن و symptom را ثبت کن.
-10. caseهای گم‌شده را از AI بپرس و هر پیشنهاد را خودت ارزیابی کن.
-11. README کوتاه شامل scope و limitationها بنویس.
-12. متوقف شو: در هفتهٔ اول به شبکهٔ واقعی وصل نشو.
-
-## کاربرگ contract
-
-| Field | ضروری؟ | type | مقدار/بازهٔ مجاز | مثال |
-|---|---:|---|---|---|
-| name | بله | string | پس از trim غیرخالی | branch-rtr-01 |
-| role | در این پروژه اختیاری | string | واژگان مستند تیم | router |
-| status | بله | string | online، offline، unknown | offline |
-| maintenance | اختیاری | Boolean | فقط True یا False | False |
-| management_ip | فقط context نمونه | string | documentation address ساختگی | 192.0.2.20 |
-
-نبود field ضروری یک record invalid با reason تولید می‌کند. مقدار خارج از واژگان status باید طبق policy مکتوب به unknown یا invalid تبدیل شود؛ هرگز در code بی‌صدا تصمیم نگیر.
-
-## فهرست testها
-
-هر مورد زیر یک ایدهٔ test است، نه وعده‌ای دربارهٔ شبکهٔ زنده.
-
-### آزمون 01: inventory خالی
-
-مشاهدهٔ مورد انتظار: count دریافتی صفر است و ادعای healthy بودن ساخته نمی‌شود.
-چرا مهم است: خالی بودن یک شکاف observation است نه اثبات سلامت.
-
-یادداشت test: فقط data ساختگی بچین، کوچک‌ترین function مسئول را call کن و یک fact روشن را assert کن. fixture را آن‌قدر کوچک نگه دار که failure قابل توضیح بماند.
-
-پرسش‌های بازبینی:
-
-- آیا این test behavior را ثابت می‌کند نه detail پیاده‌سازی را؟
-- آیا validation قبلی می‌تواند نتیجه را تغییر دهد؟
-- اگر formatting تغییر کند، test هنوز معنی دارد؟
-- پس از passing شدن، چه limitationی باقی می‌ماند؟
-
-### آزمون 02: یک record online
-
-مشاهدهٔ مورد انتظار: count normal برابر یک است.
-چرا مهم است: baseline مسیر معمول.
-
-یادداشت test: فقط data ساختگی بچین، کوچک‌ترین function مسئول را call کن و یک fact روشن را assert کن. fixture را آن‌قدر کوچک نگه دار که failure قابل توضیح بماند.
-
-پرسش‌های بازبینی:
-
-- آیا این test behavior را ثابت می‌کند نه detail پیاده‌سازی را؟
-- آیا validation قبلی می‌تواند نتیجه را تغییر دهد؟
-- اگر formatting تغییر کند، test هنوز معنی دارد؟
-- پس از passing شدن، چه limitationی باقی می‌ماند؟
-
-### آزمون 03: یک record offline
-
-مشاهدهٔ مورد انتظار: نام دستگاه دقیقاً یک بار در attention list دیده می‌شود.
-چرا مهم است: مسیر اصلی report عملیاتی.
-
-یادداشت test: فقط data ساختگی بچین، کوچک‌ترین function مسئول را call کن و یک fact روشن را assert کن. fixture را آن‌قدر کوچک نگه دار که failure قابل توضیح بماند.
-
-پرسش‌های بازبینی:
-
-- آیا این test behavior را ثابت می‌کند نه detail پیاده‌سازی را؟
-- آیا validation قبلی می‌تواند نتیجه را تغییر دهد؟
-- اگر formatting تغییر کند، test هنوز معنی دارد؟
-- پس از passing شدن، چه limitationی باقی می‌ماند؟
-
-### آزمون 04: نام گم‌شده
-
-مشاهدهٔ مورد انتظار: invalid list یک reason دارد.
-چرا مهم است: برای report مفید، identity لازم است.
-
-یادداشت test: فقط data ساختگی بچین، کوچک‌ترین function مسئول را call کن و یک fact روشن را assert کن. fixture را آن‌قدر کوچک نگه دار که failure قابل توضیح بماند.
-
-پرسش‌های بازبینی:
-
-- آیا این test behavior را ثابت می‌کند نه detail پیاده‌سازی را؟
-- آیا validation قبلی می‌تواند نتیجه را تغییر دهد؟
-- اگر formatting تغییر کند، test هنوز معنی دارد؟
-- پس از passing شدن، چه limitationی باقی می‌ماند؟
-
-### آزمون 05: status گم‌شده
-
-مشاهدهٔ مورد انتظار: invalid list یک reason دارد.
-چرا مهم است: state قابل inference نیست.
-
-یادداشت test: فقط data ساختگی بچین، کوچک‌ترین function مسئول را call کن و یک fact روشن را assert کن. fixture را آن‌قدر کوچک نگه دار که failure قابل توضیح بماند.
-
-پرسش‌های بازبینی:
-
-- آیا این test behavior را ثابت می‌کند نه detail پیاده‌سازی را؟
-- آیا validation قبلی می‌تواند نتیجه را تغییر دهد؟
-- اگر formatting تغییر کند، test هنوز معنی دارد؟
-- پس از passing شدن، چه limitationی باقی می‌ماند؟
-
-### آزمون 06: status unknown
-
-مشاهدهٔ مورد انتظار: unknown دیده می‌شود و به online تبدیل نمی‌شود.
-چرا مهم است: uncertainty باید حفظ شود.
-
-یادداشت test: فقط data ساختگی بچین، کوچک‌ترین function مسئول را call کن و یک fact روشن را assert کن. fixture را آن‌قدر کوچک نگه دار که failure قابل توضیح بماند.
-
-پرسش‌های بازبینی:
-
-- آیا این test behavior را ثابت می‌کند نه detail پیاده‌سازی را؟
-- آیا validation قبلی می‌تواند نتیجه را تغییر دهد؟
-- اگر formatting تغییر کند، test هنوز معنی دارد؟
-- پس از passing شدن، چه limitationی باقی می‌ماند؟
-
-### آزمون 07: status با حروف بزرگ
-
-مشاهدهٔ مورد انتظار: policy نرمال‌سازی اجرا می‌شود.
-چرا مهم است: قالب‌بندی منبع ممکن است متفاوت باشد.
-
-یادداشت test: فقط data ساختگی بچین، کوچک‌ترین function مسئول را call کن و یک fact روشن را assert کن. fixture را آن‌قدر کوچک نگه دار که failure قابل توضیح بماند.
-
-پرسش‌های بازبینی:
-
-- آیا این test behavior را ثابت می‌کند نه detail پیاده‌سازی را؟
-- آیا validation قبلی می‌تواند نتیجه را تغییر دهد؟
-- اگر formatting تغییر کند، test هنوز معنی دارد؟
-- پس از passing شدن، چه limitationی باقی می‌ماند؟
-
-### آزمون 08: status Boolean
-
-مشاهدهٔ مورد انتظار: record نامعتبر است نه status عددی‌مانند.
-چرا مهم است: از type confusion جلوگیری می‌شود.
-
-یادداشت test: فقط data ساختگی بچین، کوچک‌ترین function مسئول را call کن و یک fact روشن را assert کن. fixture را آن‌قدر کوچک نگه دار که failure قابل توضیح بماند.
-
-پرسش‌های بازبینی:
-
-- آیا این test behavior را ثابت می‌کند نه detail پیاده‌سازی را؟
-- آیا validation قبلی می‌تواند نتیجه را تغییر دهد؟
-- اگر formatting تغییر کند، test هنوز معنی دارد؟
-- پس از passing شدن، چه limitationی باقی می‌ماند؟
-
-### آزمون 09: status عددی
-
-مشاهدهٔ مورد انتظار: record نامعتبر است نه نتیجهٔ truthy/falsy.
-چرا مهم است: coercion پنهان خطرناک است.
-
-یادداشت test: فقط data ساختگی بچین، کوچک‌ترین function مسئول را call کن و یک fact روشن را assert کن. fixture را آن‌قدر کوچک نگه دار که failure قابل توضیح بماند.
-
-پرسش‌های بازبینی:
-
-- آیا این test behavior را ثابت می‌کند نه detail پیاده‌سازی را؟
-- آیا validation قبلی می‌تواند نتیجه را تغییر دهد؟
-- اگر formatting تغییر کند، test هنوز معنی دارد؟
-- پس از passing شدن، چه limitationی باقی می‌ماند؟
-
-### آزمون 10: record از نوع string
-
-مشاهدهٔ مورد انتظار: بدون crash نامعتبر report می‌شود.
-چرا مهم است: شکل data خارجی می‌تواند اشتباه باشد.
-
-یادداشت test: فقط data ساختگی بچین، کوچک‌ترین function مسئول را call کن و یک fact روشن را assert کن. fixture را آن‌قدر کوچک نگه دار که failure قابل توضیح بماند.
-
-پرسش‌های بازبینی:
-
-- آیا این test behavior را ثابت می‌کند نه detail پیاده‌سازی را؟
-- آیا validation قبلی می‌تواند نتیجه را تغییر دهد؟
-- اگر formatting تغییر کند، test هنوز معنی دارد؟
-- پس از passing شدن، چه limitationی باقی می‌ماند؟
-
-### آزمون 11: نام تکراری
-
-مشاهدهٔ مورد انتظار: policy واضح و output قابل audit است.
-چرا مهم است: برخورد هویت مبهم است.
-
-یادداشت test: فقط data ساختگی بچین، کوچک‌ترین function مسئول را call کن و یک fact روشن را assert کن. fixture را آن‌قدر کوچک نگه دار که failure قابل توضیح بماند.
-
-پرسش‌های بازبینی:
-
-- آیا این test behavior را ثابت می‌کند نه detail پیاده‌سازی را؟
-- آیا validation قبلی می‌تواند نتیجه را تغییر دهد؟
-- اگر formatting تغییر کند، test هنوز معنی دارد؟
-- پس از passing شدن، چه limitationی باقی می‌ماند؟
-
-### آزمون 12: offline در maintenance
-
-مشاهدهٔ مورد انتظار: reason مربوط به suppressed باقی می‌ماند.
-چرا مهم است: exception نباید evidence را پنهان کند.
-
-یادداشت test: فقط data ساختگی بچین، کوچک‌ترین function مسئول را call کن و یک fact روشن را assert کن. fixture را آن‌قدر کوچک نگه دار که failure قابل توضیح بماند.
-
-پرسش‌های بازبینی:
-
-- آیا این test behavior را ثابت می‌کند نه detail پیاده‌سازی را؟
-- آیا validation قبلی می‌تواند نتیجه را تغییر دهد؟
-- اگر formatting تغییر کند، test هنوز معنی دارد؟
-- پس از passing شدن، چه limitationی باقی می‌ماند؟
-
-### آزمون 13: field اضافی
-
-مشاهدهٔ مورد انتظار: رفتار contract برای آن مستند است.
-چرا مهم است: سازگاری رو به جلو.
-
-یادداشت test: فقط data ساختگی بچین، کوچک‌ترین function مسئول را call کن و یک fact روشن را assert کن. fixture را آن‌قدر کوچک نگه دار که failure قابل توضیح بماند.
-
-پرسش‌های بازبینی:
-
-- آیا این test behavior را ثابت می‌کند نه detail پیاده‌سازی را؟
-- آیا validation قبلی می‌تواند نتیجه را تغییر دهد؟
-- اگر formatting تغییر کند، test هنوز معنی دارد؟
-- پس از passing شدن، چه limitationی باقی می‌ماند؟
-
-### آزمون 14: نام رشتهٔ خالی
-
-مشاهدهٔ مورد انتظار: پس از trim نامعتبر است.
-چرا مهم است: فاصله هویت نیست.
-
-یادداشت test: فقط data ساختگی بچین، کوچک‌ترین function مسئول را call کن و یک fact روشن را assert کن. fixture را آن‌قدر کوچک نگه دار که failure قابل توضیح بماند.
-
-پرسش‌های بازبینی:
-
-- آیا این test behavior را ثابت می‌کند نه detail پیاده‌سازی را؟
-- آیا validation قبلی می‌تواند نتیجه را تغییر دهد؟
-- اگر formatting تغییر کند، test هنوز معنی دارد؟
-- پس از passing شدن، چه limitationی باقی می‌ماند؟
-
-### آزمون 15: count منفی
-
-مشاهدهٔ مورد انتظار: نقض invariant دیده می‌شود.
-چرا مهم است: bug counter نباید عادی جلوه کند.
-
-یادداشت test: فقط data ساختگی بچین، کوچک‌ترین function مسئول را call کن و یک fact روشن را assert کن. fixture را آن‌قدر کوچک نگه دار که failure قابل توضیح بماند.
-
-پرسش‌های بازبینی:
-
-- آیا این test behavior را ثابت می‌کند نه detail پیاده‌سازی را؟
-- آیا validation قبلی می‌تواند نتیجه را تغییر دهد؟
-- اگر formatting تغییر کند، test هنوز معنی دارد؟
-- پس از passing شدن، چه limitationی باقی می‌ماند؟
-
-### آزمون 16: invalid بیشتر از received
-
-مشاهدهٔ مورد انتظار: نقض invariant دیده می‌شود.
-چرا مهم است: aggregation باید سازگار باشد.
-
-یادداشت test: فقط data ساختگی بچین، کوچک‌ترین function مسئول را call کن و یک fact روشن را assert کن. fixture را آن‌قدر کوچک نگه دار که failure قابل توضیح بماند.
-
-پرسش‌های بازبینی:
-
-- آیا این test behavior را ثابت می‌کند نه detail پیاده‌سازی را؟
-- آیا validation قبلی می‌تواند نتیجه را تغییر دهد؟
-- اگر formatting تغییر کند، test هنوز معنی دارد؟
-- پس از passing شدن، چه limitationی باقی می‌ماند؟
-
-### آزمون 17: format report
-
-مشاهدهٔ مورد انتظار: text شامل countها و limitationها است.
-چرا مهم است: output سطح محصول است.
-
-یادداشت test: فقط data ساختگی بچین، کوچک‌ترین function مسئول را call کن و یک fact روشن را assert کن. fixture را آن‌قدر کوچک نگه دار که failure قابل توضیح بماند.
-
-پرسش‌های بازبینی:
-
-- آیا این test behavior را ثابت می‌کند نه detail پیاده‌سازی را؟
-- آیا validation قبلی می‌تواند نتیجه را تغییر دهد؟
-- اگر formatting تغییر کند، test هنوز معنی دارد؟
-- پس از passing شدن، چه limitationی باقی می‌ماند؟
-
-### آزمون 18: شکست test
-
-مشاهدهٔ مورد انتظار: fixture حداقلی behavior مورد انتظار را نام می‌برد.
-چرا مهم است: debugging باید قابل تکرار باشد.
-
-یادداشت test: فقط data ساختگی بچین، کوچک‌ترین function مسئول را call کن و یک fact روشن را assert کن. fixture را آن‌قدر کوچک نگه دار که failure قابل توضیح بماند.
-
-پرسش‌های بازبینی:
-
-- آیا این test behavior را ثابت می‌کند نه detail پیاده‌سازی را؟
-- آیا validation قبلی می‌تواند نتیجه را تغییر دهد؟
-- اگر formatting تغییر کند، test هنوز معنی دارد؟
-- پس از passing شدن، چه limitationی باقی می‌ماند؟
-
-### آزمون 19: پیشنهاد AI
-
-مشاهدهٔ مورد انتظار: پیش از تغییر rule یک test جدید اضافه می‌شود.
-چرا مهم است: پذیرش کور خطرناک است.
-
-یادداشت test: فقط data ساختگی بچین، کوچک‌ترین function مسئول را call کن و یک fact روشن را assert کن. fixture را آن‌قدر کوچک نگه دار که failure قابل توضیح بماند.
-
-پرسش‌های بازبینی:
-
-- آیا این test behavior را ثابت می‌کند نه detail پیاده‌سازی را؟
-- آیا validation قبلی می‌تواند نتیجه را تغییر دهد؟
-- اگر formatting تغییر کند، test هنوز معنی دارد؟
-- پس از passing شدن، چه limitationی باقی می‌ماند؟
-
-### آزمون 20: تحویل به operator
-
-مشاهدهٔ مورد انتظار: operator evidence و limitation را می‌بیند.
-چرا مهم است: مسئولیت انسانی باقی می‌ماند.
-
-یادداشت test: فقط data ساختگی بچین، کوچک‌ترین function مسئول را call کن و یک fact روشن را assert کن. fixture را آن‌قدر کوچک نگه دار که failure قابل توضیح بماند.
-
-پرسش‌های بازبینی:
-
-- آیا این test behavior را ثابت می‌کند نه detail پیاده‌سازی را؟
-- آیا validation قبلی می‌تواند نتیجه را تغییر دهد؟
-- اگر formatting تغییر کند، test هنوز معنی دارد؟
-- پس از passing شدن، چه limitationی باقی می‌ماند؟
-
-::: {.callout-note}
-## تمرین پروژه: Health Check
-از Inventory Health Reporter همین درس استفاده کن: فهرست ورودی، خروجی مورد انتظار و یک تست را قبل از کمک‌گرفتن از AI بنویس. دادهٔ DNS را حذف کن؛ گزارش جدید نباید همان خطای قبلی را تکرار کند.
-
-[دادهٔ نمونه و مراحل پروژه](../../health-check.qmd)
-:::
-
-## تمرین دیباگ
-
-فرض کن record offline در maintenance اشتباهاً در attention list دیده می‌شود.
-
-کل پروژه را بازنویسی نکن. به‌ترتیب:
-
-1. یک record ساختگی با status offline و maintenance برابر True بساز.
-2. bucket مورد انتظار یعنی suppressed را در یک assertion شکست‌خورده بنویس.
-3. ترتیب classification را بررسی کن: invalid، maintenance، offline، normal.
-4. برای هر condition نامی ساده و قابل‌خواندن بگذار.
-5. کوچک‌ترین تغییر سازگار با policy را انجام بده.
-6. testهای قبلی و test بازگشت جدید را اجرا کن.
-7. نتیجه و uncertainty باقی‌مانده را در debug diary بنویس.
-
-fix خوب کمترین تعداد idea را تغییر می‌دهد و یک test از خود به جا می‌گذارد.
-
-## پروتکل همکاری با AI
-
-از AI به‌عنوان reviewer و explainer استفاده کن، نه author بدون پاسخ‌گویی.
-
-Prompt پیشنهادی:
-
-این Python inventory reporter کوچک را review کن. ابتدا input contract مکتوب را بازگو کن. سپس testهای type، empty input، boundary و formatting که گم شده‌اند فهرست کن. network connection، credential، third-party dependency، file write یا device action اضافه نکن. برای هر پیشنهاد توضیح بده کدام acceptance criterion را پشتیبانی می‌کند.
-
-پس از دریافت پاسخ:
-
-- هر پیشنهاد را accept، reject یا نیازمند policy decision علامت بزن.
-- پیشنهاد پذیرفته‌شده را پیش از تغییر implementation به test حداقلی تبدیل کن.
-- code تولیدشده را line-by-line بخوان و هر condition را توضیح بده.
-- پیشنهادی را که assumption آن در contract نیست رد کن.
-- reason خوانای نهایی را کنار هر classification نگه دار.
-
-## الگوی README
-
-### هدف
-
-کیفیت inventory ساختگی و status offline را برای یادگیری خلاصه کن. program observationها را report می‌کند و زیرساخت را operate نمی‌کند.
-
-### input ایمن
-
-فقط یک list از dictionaryهای ساختگی Python وارد کن. export production، credential، private IP plan یا customer data را در این درس paste نکن.
-
-### output
-
-یک report dictionary شامل received، valid، invalid، normal، attention، suppressed و unknown، به‌همراه text خوانا.
-
-### limitationها
-
-status نمونه telemetry نیست. IPv4 و timestamp در این نسخهٔ Week 1 به‌طور کامل validate نمی‌شوند. input خالی سلامت fleet را ثابت نمی‌کند. هر response عملیاتی به human review نیاز دارد.
-
-### روش verify
-
-test caseها را اجرا کن، یک report format‌شده را ببین و هر count را با input نمونه مقایسه کن.
-
-## quality gate پیش از handoff
-
-- پروژه scope مکتوب و side effect پنهان ندارد.
-- input contract fieldهای ضروری و اختیاری را جدا می‌کند.
-- input invalid با reason قابل مشاهده می‌ماند.
-- برای normal، offline، unknown، suppressed، empty و malformed test یا policy مکتوب وجود دارد.
-- countهای aggregate با list ورودی قابل تطبیق‌اند.
-- خواننده evidence را از inference جدا می‌کند.
-- README می‌گوید program چه چیزی را اثبات نمی‌کند.
-- پیشنهادهای AI به test قابل‌ردیابی‌اند یا با reason رد شده‌اند.
-- هیچ output بدون human validation به‌عنوان production alert ارائه نمی‌شود.
-
-## آزمون مفهومی ۱۰سؤالی
-
-1. چرا capstone با data ساختگی کار می‌کند؟
-پاسخ: برای تمرکز بر contract و test بدون افشای data یا ایجاد side effect.
-
-2. چرا formatting نباید policy decision را تغییر دهد؟
-پاسخ: چون presentation و business rule مسئولیت‌های جدا دارند.
-
-3. فایدهٔ invalid reason صریح چیست؟
-پاسخ: خطای data quality را قابل پیگیری و اصلاح می‌کند.
-
-4. چرا inventory خالی پیام healthy ندارد؟
-پاسخ: چون observation وجود ندارد.
-
-5. چرا function کوچک برای debugging مفید است؟
-پاسخ: دامنهٔ علت احتمالی را محدود می‌کند.
-
-6. چرا test پیش از تغییر پیشنهادی AI نوشته می‌شود؟
-پاسخ: تا behavior مورد نظر روشن و regression قابل تشخیص باشد.
-
-7. تفاوت report و action چیست؟
-پاسخ: report evidence را نشان می‌دهد؛ action در دنیای واقعی تغییر ایجاد می‌کند.
-
-8. چرا duplicate name policy می‌خواهد؟
-پاسخ: چون معلوم نیست کدام evidence authoritative است.
-
-9. Definition of done چه می‌افزاید؟
-پاسخ: معیار قابل مشاهده برای پایان کیفیت‌دار پروژه.
-
-10. مهم‌ترین limitation پروژه چیست؟
-پاسخ: status نمونه telemetry واقعی شبکه نیست.
-
-
-## منابع این جلسه
-
-- [Official Python Tutorial](https://docs.python.org/3/tutorial/)
-- [Python for Everybody](https://www.py4e.com/)
-- [CS50's Introduction to Programming with Python](https://cs50.harvard.edu/python/)
-- [Think Python, third edition](https://allendowney.github.io/ThinkPython/)
-- [Automate the Boring Stuff with Python](https://automatetheboringstuff.com/)
-
-## بازتاب پایان هفته
-
-در پنج تا هشت جمله توضیح بده چگونه یک قطعه code از تعریف مسئله به contract، implementation، test، report و تصمیم انسانی می‌رسد. اگر نتوانستی یک مرحله را توضیح دهی، همان مرحله نقطهٔ مطالعهٔ بعدی توست.
-
-
-**مسیر:** پایتون برای مهندسان شبکه  
-**هفته:** 1، Python Foundations  
-**جلسه:** 5 از ۵
-
-## اهداف یادگیری
-
-در پایان این جلسه باید بتوانی:
-
-- مفهوم ورودی، خروجی و تبدیل نوع را با زبان خودت توضیح بدهی.
-- اجزای اصلی و واژگان فنی مرتبط را تشخیص بدهی.
-- کاربرد این موضوع را در یک محیط واقعی مهندسی تحلیل کنی.
-- یک آزمایش کنترل‌شده اجرا و نتیجه آن را مستند کنی.
-- خطاها، محدودیت‌ها و ملاحظات امنیتی را توضیح بدهی.
-
-## 1. جایگاه موضوع در مسیر مهندسی
-
-این جلسه بخشی از مسیر **پایتون برای مهندسان شبکه** است. موضوع «Input, Output and Type Conversion» را باید در ارتباط با مباحث قبلی و بعدی ببینی، نه به‌عنوان یک دستور یا مفهوم جداافتاده.
-
-در کار مهندسی، هدف فقط حفظ کردن اصطلاحات نیست. باید بتوانی مسئله را تعریف کنی، شواهد جمع‌آوری کنی، فرضیه بسازی، آن را آزمایش کنی و نتیجه را با دقت گزارش بدهی.
-
-## 2. مفاهیم کلیدی
-
-هنگام مطالعه این موضوع، این پرسش‌ها را پاسخ بده:
-
-1. این فناوری یا مفهوم چه مسئله‌ای را حل می‌کند؟
-2. اجزای اصلی آن چیست و هر جزء چه مسئولیتی دارد؟
-3. ورودی، خروجی و وابستگی‌های آن کدام‌اند؟
-4. در چه شرایطی درست کار نمی‌کند؟
-5. چه خطاهای پیکربندی یا عملیاتی در آن رایج‌اند؟
-6. چه داده‌ای برای تشخیص وضعیت آن باید جمع‌آوری شود؟
-
-واژگان جدید را در یک واژه‌نامه شخصی ثبت کن. برای هر اصطلاح، تعریف فارسی، نام انگلیسی و یک مثال فنی بنویس.
-
-## 3. دیدگاه مهندسی
-
-برای تحلیل درست، بین این سه مورد تفاوت بگذار:
-
-- **Configuration:** چیزی که تنظیم شده است.
-- **Operational State:** وضعیتی که سیستم واقعاً در آن قرار دارد.
-- **Observed Evidence:** شواهدی که از خروجی ابزارها، لاگ‌ها یا تست‌ها به دست می‌آیند.
-
-این سه مورد همیشه یکسان نیستند. یک پیکربندی صحیح لزوماً تضمین نمی‌کند سرویس در عمل سالم باشد.
-
-## 4. آزمایشگاه عملی
-
-### آزمایشگاه پایه
-
-```python
-def main():
-    print("NetFleet Python Lab")
-
-if __name__ == "__main__":
-    main()
-```
-
-برنامه را اجرا کن، ورودی و خروجی آن را بررسی کن و برای حالت خطا یک تست کوچک بنویس.
-
-### گزارش آزمایشگاه
-
-گزارش خود را با این قالب تکمیل کن:
-
-| بخش | چیزی که باید ثبت شود |
-|---|---|
-| هدف | چه چیزی را می‌خواهی بررسی کنی؟ |
-| محیط | سیستم‌عامل، ابزار و نسخه |
-| فرضیه | انتظار داری چه اتفاقی بیفتد؟ |
-| اجرا | مراحل و دستورهای اجراشده |
-| مشاهده | خروجی واقعی |
-| تحلیل | نتیجه چه معنایی دارد؟ |
-| محدودیت | چه چیزی هنوز اثبات نشده است؟ |
-
-## 5. سناریوی عیب‌یابی
-
-فرض کن بخشی از زیرساخت مطابق انتظار کار نمی‌کند.
-
-1. محدوده مشکل را مشخص کن.
-2. آخرین تغییرات را بررسی کن.
-3. وضعیت فعلی را بدون ایجاد تغییر جمع‌آوری کن.
-4. فرضیه‌های محتمل را از ساده به پیچیده مرتب کن.
-5. هر فرضیه را با یک آزمایش مشخص بررسی کن.
-6. نتیجه و شواهد را مستند کن.
-
-از تغییر هم‌زمان چند متغیر خودداری کن؛ در غیر این صورت تشخیص علت واقعی دشوار می‌شود.
-
-## 6. ارتباط با NetFleet
-
-در پروژه NetFleet باید بتوانیم دانش این جلسه را به یک قابلیت قابل اندازه‌گیری تبدیل کنیم.
-
-به این پرسش پاسخ بده:
-
-**اگر بخواهیم موضوع «Input, Output and Type Conversion» را در NetFleet خودکار کنیم، چه داده‌ای باید جمع‌آوری شود، چه قانونی باید بررسی شود و چه گزارشی باید تولید شود؟**
-
-طرح اولیه خود را با سه بخش بنویس:
-
-- Data Source
-- Validation Rule
-- Expected Output
-
-## 7. تمرین و ارزیابی
-
-1. موضوع امروز را در پنج جمله توضیح بده.
-2. سه اصطلاح مهم آن را تعریف کن.
-3. یک کاربرد واقعی و یک محدودیت آن را نام ببر.
-4. یک خطای رایج را توضیح بده و روش تشخیص آن را بنویس.
-5. مشخص کن چه چیزی را می‌توان خودکار کرد و چه چیزی به تأیید انسانی نیاز دارد.
-
-## 8. تکلیف
-
-یک گزارش کوتاه فنی تهیه کن که شامل هدف، معماری یا مفهوم، مراحل آزمایش، شواهد، نتیجه‌گیری و منابع باشد. از ادعایی که با آزمایش یا منبع معتبر پشتیبانی نمی‌شود خودداری کن.
-
-## معیار تکمیل جلسه
-
-- [ ] می‌توانم مفهوم را بدون نگاه به جزوه توضیح بدهم.
-- [ ] می‌توانم آزمایش را دوباره اجرا کنم.
-- [ ] خروجی را می‌توانم تفسیر کنم.
-- [ ] محدودیت‌ها و ریسک‌ها را می‌شناسم.
-- [ ] می‌توانم کاربرد آن را در NetFleet شرح بدهم.
-
-## منابع پیشنهادی برای مطالعه بیشتر
-
-منابع رسمی و مستندات ابزارها را در اولویت قرار بده. نسخه و تاریخ دسترسی را در گزارش ثبت کن. لینک‌های این جلسه باید پیش از انتشار نهایی توسط مدرس یا بازبین بررسی شوند.
-:::
-
-

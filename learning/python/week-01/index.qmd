@@ -32,7 +32,7 @@ toc: false
 :::
 
 ::: {.nf-card}
-<div class="nf-card-number">SESSION 02 <span class="nf-badge nf-badge-draft">DRAFT</span></div>
+<div class="nf-card-number">SESSION 02 <span class="nf-badge nf-badge-ready">READY</span></div>
 
 ### Variables and Core Data Types
 
@@ -40,7 +40,7 @@ toc: false
 :::
 
 ::: {.nf-card}
-<div class="nf-card-number">SESSION 03 <span class="nf-badge nf-badge-draft">DRAFT</span></div>
+<div class="nf-card-number">SESSION 03 <span class="nf-badge nf-badge-ready">READY</span></div>
 
 ### Strings and Formatting
 
@@ -48,7 +48,7 @@ toc: false
 :::
 
 ::: {.nf-card}
-<div class="nf-card-number">SESSION 04 <span class="nf-badge nf-badge-draft">DRAFT</span></div>
+<div class="nf-card-number">SESSION 04 <span class="nf-badge nf-badge-ready">READY</span></div>
 
 ### Numbers, Booleans and Operators
 
@@ -56,7 +56,7 @@ toc: false
 :::
 
 ::: {.nf-card}
-<div class="nf-card-number">SESSION 05 <span class="nf-badge nf-badge-draft">DRAFT</span></div>
+<div class="nf-card-number">SESSION 05 <span class="nf-badge nf-badge-ready">READY</span></div>
 
 ### Input, Output and Type Conversion
 

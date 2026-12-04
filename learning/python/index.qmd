@@ -16,7 +16,7 @@ toc: false
 <div class="nf-stats">
   <div><strong>08</strong><span>Weeks</span></div>
   <div><strong>40</strong><span>Sessions</span></div>
-  <div><strong>1</strong><span>Sessions ready</span></div>
+  <div><strong>5</strong><span>Sessions ready</span></div>
 </div>
 :::
 
@@ -28,7 +28,7 @@ toc: false
 
 ::: {.nf-grid}
 ::: {.nf-card}
-<div class="nf-card-number">WEEK 01 · 05 SESSIONS <span class="nf-badge nf-badge-part">1/5 READY</span></div>
+<div class="nf-card-number">WEEK 01 · 05 SESSIONS <span class="nf-badge nf-badge-ready">READY</span></div>
 
 ### Python Foundations
 

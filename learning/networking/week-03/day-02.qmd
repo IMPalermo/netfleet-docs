@@ -2,7 +2,10 @@
 title: "Static Routing"
 subtitle: "Networking Fundamentals | Week 3 | Day 2"
 ---
-::: {.persian}
+````{=html}
+<style>#quarto-document-content { direction: rtl; text-align: right; } #quarto-document-content pre { direction: ltr; text-align: left; } #quarto-margin-sidebar nav { direction: rtl; text-align: right; }</style>
+````
+
 # Static Routing
 
 ::: {.nf-outcome}
@@ -129,6 +132,24 @@ ip route 10.10.20.0 255.255.255.0 192.0.2.2
 
 پاسخ خوب باید بگوید که هر دو subnet واقعاً پشت همان next hop هستند، route برگشت وجود دارد، و هیچ subnet دیگری در `10.10.0.0/16` به مسیر متفاوت نیاز ندارد.
 
+## آزمایش مسئله‌محور: مسیر برگشت را پیدا کن
+
+اعداد و خروجیِ این آزمایش ساختگی‌اند و لازم نیست چیزی را تنظیم کنی. (R1) با R2 روی یک لینک در ارتباط است. کاربر `10.10.10.7` و سرویس `10.10.20.12` است.
+
+| دستگاه | شاهد ثبت‌شده |
+|---|---|
+| R1 | `10.10.20.0/24 via 192.0.2.2` |
+| R2 | `10.10.20.0/24 connected` |
+| R2 | برای `10.10.10.7` هیچ مسیر مطابقی ندارد؛ مسیر پیش‌فرضی هم ثبت نشده |
+| لاگِ نمونهٔ سرور | درخواست از `10.10.10.7` دریافت شد |
+
+**پیش‌بینی:** برای بستهٔ جواب، R2 کدام IP را جست‌وجو می‌کند؟ فرضیهٔ «درخواست اصلاً به مقصد نمی‌رسد» را با لاگ مقایسه کن. پاسخ: IP کاربر، نه IP سرور، مقصد بستهٔ پاسخ است. لاگ رسیدن درخواست را نشان می‌دهد، ولی برگشت موفق را نه.
+
+**تغییر تازه:** فرض کن R2 مسیر درست برای کاربر دارد، اما لاگ می‌گوید برنامه اصلاً درخواست را دریافت نکرده است. دیگر حق نداری نبود مسیر برگشت را علت قطعی اعلام کنی. دو فرضیهٔ جدا (مثل فیلتر پورت یا خاموش‌بودن برنامه) و شاهد لازم برای تمایزشان را بنویس.
+
+در [Health Check](../../health-check.qmd)، مسیرهای رفت و برگشت را دو مشاهدهٔ جدا با نتیجه‌های روشن یا «بررسی نشد» ثبت کن.
+
+
 ## چک‌لیست تغییر و منابع
 
 - [ ] prefix و mask را با owner سرویس تأیید کرده‌ام.
@@ -138,4 +159,162 @@ ip route 10.10.20.0 255.255.255.0 192.0.2.2
 - [ ] برای route خلاصه، اثر آن بر همهٔ subnetهای دربرگرفته را بررسی کرده‌ام.
 
 منابع: [RFC 1812 — IPv4 Router Requirements](https://www.rfc-editor.org/rfc/rfc1812)، [RFC 4632 — CIDR](https://www.rfc-editor.org/rfc/rfc4632)، و [Microsoft: route command](https://learn.microsoft.com/windows-server/administration/windows-commands/route_ws2008).
-:::
+
+````{=html}
+<section class="nf-quiz" data-nf-quiz aria-labelledby="nf-quiz-week03-day02-title">
+  <div class="nf-quiz-header">
+    <div>
+      <div class="nf-quiz-eyebrow">NETFLEET / KNOWLEDGE CHECK</div>
+      <h2 id="nf-quiz-week03-day02-title">آزمون تعاملی مسیریابی · جلسه 02</h2>
+    </div>
+    <div class="nf-quiz-stats">
+      <div class="nf-quiz-stat">امتیاز: <strong data-score>0</strong></div>
+    </div>
+  </div>
+
+  <div class="nf-quiz-progress" role="progressbar"
+       aria-label="پیشرفت آزمون"
+       aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+    <div class="nf-quiz-progress-bar" data-progress></div>
+  </div>
+
+  <div class="nf-quiz-progress-label" data-progress-text></div>
+
+  <div data-content>
+    <h3 class="nf-quiz-question" data-question></h3>
+    <div class="nf-quiz-options" data-options></div>
+    <div class="nf-quiz-feedback" data-feedback aria-live="polite"></div>
+    <div class="nf-quiz-actions">
+      <button class="nf-quiz-primary" type="button" data-next hidden>
+        سؤال بعدی
+      </button>
+    </div>
+  </div>
+
+  <div class="nf-quiz-result" data-result hidden aria-live="polite">
+    <div class="nf-quiz-eyebrow">ASSESSMENT COMPLETE</div>
+    <h3>نتیجه آزمون</h3>
+    <div class="nf-quiz-result-score" data-final-score></div>
+    <div class="nf-quiz-result-score" data-percentage></div>
+    <p data-result-message></p>
+    <button class="nf-quiz-primary" type="button" data-restart>
+      تلاش مجدد
+    </button>
+  </div>
+
+  <script type="application/json" data-quiz-questions>
+[
+  {
+    "question": "Static Route را چه چیزی از مسیر پویا متمایز می‌کند؟",
+    "options": [
+      "از روی DHCP ساخته می‌شود",
+      "از طریق پروتکل مسیریابی به‌روزرسانی می‌شود",
+      "مسیر را مدیر به‌صورت صریح تعیین می‌کند",
+      "باید همواره پیشوند /0 داشته باشد"
+    ],
+    "answer": 2,
+    "explanation": "Static یعنی مسیر دستی تعریف شده است؛ پیشوند آن می‌تواند دقیق یا پیش‌فرض باشد."
+  },
+  {
+    "question": "پیش از پیشنهاد یک مسیر، کدام سه مورد باید مشخص شوند؟",
+    "options": [
+      "مقصد دقیق، next hop و مسیر برگشت",
+      "فقط اسم رابط",
+      "فقط MAC سرور",
+      "فقط رمز وای‌فای"
+    ],
+    "answer": 0,
+    "explanation": "سطر مسیر برای رفت کافی نیست. دسترسی به next hop و برگشت پاسخ هم باید بررسی شوند."
+  },
+  {
+    "question": "R1 مسیری به LAN-B دارد؛ R2 هیچ راهی به LAN-A ندارد. چه رخ می‌دهد؟",
+    "options": [
+      "پاسخ دقیقاً همان مسیر رفت را خودکار برمی‌گردد",
+      "وجود مسیر رفت، رسیدن پاسخ را تضمین نمی‌کند",
+      "DNS خودکار مشکل را رفع می‌کند",
+      "مسیر بازگشت فقط برای HTTP لازم است"
+    ],
+    "answer": 1,
+    "explanation": "روتر در مسیر برگشت نیز مقصد بستهٔ پاسخ را مستقل بررسی می‌کند."
+  },
+  {
+    "question": "اگر next hop روی پیوند متصل نباشد، اولین بررسی چیست؟",
+    "options": [
+      "پاک‌کردن همهٔ Routeها",
+      "جایگزینی با پیش‌فرض",
+      "تغییر IP سرور",
+      "اینکه سامانه چطور next hop را به یک مسیر قابل دسترس حل می‌کند"
+    ],
+    "answer": 3,
+    "explanation": "next hop باید قابل حل باشد. گاهی مستقیم متصل است و گاهی سیستم برای آن lookup جداگانه می‌کند."
+  },
+  {
+    "question": "خطر جایگزینی دو /24 با یک /16 چیست؟",
+    "options": [
+      "/16 کمتر از یک /24 نشانی دارد",
+      "شبکه‌های دیگری را هم می‌پوشاند که شاید مسیر دیگری دارند",
+      "فقط IP فرستنده عوض می‌شود",
+      "هیچ تغییری در دامنهٔ تطبیق ندارد"
+    ],
+    "answer": 1,
+    "explanation": "قبل از خلاصه‌سازی، تمام بازهٔ تحت پوشش و مسیرهای دقیق‌تر دیگر را بررسی کن."
+  },
+  {
+    "question": "مسیر /24 به مقصد وجود دارد اما CPU روتر یا سرویس مقصد نامعلوم است. بهترین گزارش؟",
+    "options": [
+      "سرویس سالم است",
+      "سرور قطع است",
+      "مسیر ثبت شده؛ وضعیت سرویس هنوز معلوم نیست",
+      "ACL قطعاً خراب است"
+    ],
+    "answer": 2,
+    "explanation": "سطر ثبت‌شده در جدول شاهد سلامت لایهٔ کاربرد یا علتِ قطعی خرابی نیست."
+  },
+  {
+    "question": "آزمایش کم‌خطر اول در ویندوز برای مقایسه با پیش‌بینی چیست؟",
+    "options": [
+      "خواندن جدول مسیر با Get-NetRoute",
+      "پاک‌کردن route پیش‌فرض",
+      "افزودن route دائمی",
+      "خاموش کردن فایروال"
+    ],
+    "answer": 0,
+    "explanation": "برای جمع‌آوری شاهد، ابتدا وضعیت را بخوان و با مقصد و پیشوند پیش‌بینی‌شده مقایسه کن."
+  },
+  {
+    "question": "اگر مسیرهای رفت و برگشت متفاوت باشند، لزوماً چه می‌دانیم؟",
+    "options": [
+      "ارتباط ناممکن است",
+      "رفت و برگشت هر دو موفق‌اند",
+      "یک روتر حذف شده است",
+      "نامتقارنی به‌تنهایی شکست را ثابت نمی‌کند"
+    ],
+    "answer": 3,
+    "explanation": "اساس کار دسترسی درست در هر جهت است؛ مسیرها الزاماً یکسان نیستند، هرچند وضعیت‌نگاری فایروال ممکن است مهم باشد."
+  },
+  {
+    "question": "برای بازگشت یک تغییر احتمالی، کدام مناسب‌تر است؟",
+    "options": [
+      "پاک‌کردن همهٔ تنظیمات",
+      "ثبت دقیق سطر قبلی و آزمون اثرِ بازگردانی در محیط آزمایشگاهی",
+      "ری‌استارت بدون ثبت وضعیت",
+      "تغییر چند مسیر در یک گام"
+    ],
+    "answer": 1,
+    "explanation": "بازگشت باید محدود، قابل بازبینی و قابل آزمون باشد؛ تغییر هم‌زمان چند جز نتیجه را مبهم می‌کند."
+  },
+  {
+    "question": "فرضیهٔ اصلی نبود مسیر برگشت است. چه شاهدی قوی‌تر است؟",
+    "options": [
+      "یک نام رابط ناشناس",
+      "موفقیت Ping به دروازهٔ محلی",
+      "جدول مسیر R2 برای IP مبدأ؛ مقصد پاسخِ سرور",
+      "بازشدن سایت دیگری"
+    ],
+    "answer": 2,
+    "explanation": "برای سنجش فرضیه به IP واقعی مبدأ در مسیر برگشت و جدول تصمیم روترِ مرتبط نگاه کن."
+  }
+]
+  </script>
+</section>
+````
