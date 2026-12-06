@@ -17,7 +17,7 @@ Learn how routers make forwarding decisions and connect different networks.
 ## Weekly sessions
 
 ::: {.nf-outcome .nf-ui}
-**Content status: ready.** All five lessons include a routing lab or evidence-based exercise and a dedicated quiz. Review Weeks 1–2 plus IP addressing, subnets and default gateways before starting. Make router configuration changes only in a lab.
+**پنج جلسهٔ کامل.** هر پنج جلسه یک پروندهٔ ساختگی مشترک، دست‌کم ۱۲ مبحث منبع‌دار و آزمون ۱۰سؤالی دارند. برای خواندن ترتیب را حفظ کن: مسیر رفت، مسیر ایستا، مسیر پیش‌فرض، ارتباط دو VLAN، و گزارشِ تشخیص عیب. هیچ فرمانی لازم نیست روی شبکهٔ واقعی اجرا شود.
 :::
 
 ::: {.nf-grid}
