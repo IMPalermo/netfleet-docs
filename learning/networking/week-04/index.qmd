@@ -9,7 +9,9 @@ toc: false
 
 # IP Addressing
 
-Develop practical IPv4, subnetting, CIDR and IPv6 design skills.
+پنج جلسه دربارهٔ آدرس‌دهی IP، از تقسیم یک بلوک IPv4 تا بررسی عیب اتصال در یک شبکهٔ Dual-Stack. همهٔ تمرین‌ها با دادهٔ ساختگی قابل انجام‌اند.
+
+[دانلود فایل‌های تمرین آفلاین](../../../assets/downloads/netfleet-networking-week04-labs.zip) · [برگهٔ تمرین بدون جواب](worksheet.qmd)
 
 [← Back to Networking](../index.qmd)
 :::
