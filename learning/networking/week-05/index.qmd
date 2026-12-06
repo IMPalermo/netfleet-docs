@@ -11,13 +11,15 @@ toc: false
 
 Understand essential network services and how they operate in production environments.
 
+[دانلود فایل‌های تمرین آفلاین](../../../assets/downloads/netfleet-networking-week05-labs.zip) · [برگهٔ تمرین بدون جواب](worksheet.qmd)
+
 [← Back to Networking](../index.qmd)
 :::
 
 ## Weekly sessions
 
 ::: {.nf-outcome .nf-ui}
-**Content status:** understand local networks, IP addresses and default gateways before DNS, DHCP or other services. This week remains a practice map until the detailed lessons are published.
+پنج جلسهٔ کامل با شواهد ساختگی: از پاسخ DNS و اجارهٔ DHCP تا ترجمهٔ آدرس، اختلاف ساعت و عیب‌یابی پرتال. پیش‌نیاز: نشانی IP، دروازهٔ پیش‌فرض و تفاوت TCP و UDP.
 :::
 
 ::: {.nf-grid}
